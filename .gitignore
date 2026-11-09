@@ -6,3 +6,4 @@ vendor/
 Thumbs.db
 uploads/
 correos_dev.log
+storage/certificados/*.pdf
