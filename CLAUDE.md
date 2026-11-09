@@ -382,16 +382,21 @@ Cuando Juan pida un cambio:
   - `libs/` (phpqrcode + FPDF instalados sin Composer)
   - `scripts/cargar_demo.php` (parámetros, categorías, punto de acopio, 4 trabajadores, 1 usuario, 30 stickers)
   - `admin/panel.php`
-  - Git inicializado, commit inicial hecho (116 archivos)
+  - Git inicializado, commits hechos (Módulos 1 y 2)
   - Base de datos importada y datos de demo cargados (verificado en XAMPP)
   - Flujo login → mis-equipos → declarar funcionando (probado en navegador)
-- **Próximo paso:** construir **Módulo 2 (recepción)**: recepcion/recibir.php (O01a), sin-sticker.php (O01d),
-  clasificar.php (O01b), pendientes.php (O02). Revisar wireframes O01a–O01d antes de empezar.
+  - **Módulo 2 completo:** logistica/retiros.php (RF-36, RF-38), recepcion/recibir.php (RF-39 a RF-48),
+    recepcion/sin-sticker.php (RF-42), recepcion/clasificar.php (RF-45 a RF-47),
+    recepcion/pendientes.php (O02), supervisor/retenidos.php (RF-59, RF-60)
+- **Próximo paso:** construir **Módulo 3 (borrado con certificado)**: tecnico/cola.php, tecnico/diagnostico.php,
+  tecnico/borrado.php (RF-49, RF-50), tecnico/certificado.php (RF-51, RF-52, RF-53),
+  publico/verificar.php mejorado (RF-12). Revisar wireframes TE01, TE02a, TE02b, TE02d, P02 antes de empezar.
 - **Pendientes:**
   - `cuentas/registro.php` — actualizar al nuevo diseño de dos columnas (igual que login)
   - `equipos/eliminar.php` — eliminar equipo declarado sin sticker
   - Páginas admin: trabajadores, empresas, puntos-acopio, parametros, categorias, reportados, reportes
-  - Módulos 3 (borrado/certificado) y 4 (destino/aprobaciones)
+  - **Módulo 3** (borrado/certificado): tecnico/cola.php, diagnostico.php, borrado.php, certificado.php
+  - **Módulo 4** (destino/aprobaciones): tecnico/destino.php, supervisor/aprobaciones.php
   - `docs/pruebas/plan_de_pruebas.md` — 30 casos de prueba
   - Tests PHPUnit en `tests/`
   - Logos: guardar en `assets/img/logo-marca.png` y `assets/img/logo-completo.png`
