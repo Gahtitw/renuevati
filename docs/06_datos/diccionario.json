@@ -1,0 +1,2086 @@
+[
+ {
+  "nombre": "usuario",
+  "desc": "Persona o empresa con cuenta en la web",
+  "area": "cuentas",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "tipo",
+    "t": "ENUM('persona', 'empresa')",
+    "nulo": false,
+    "d": "Tipo de cuenta",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "nombres",
+    "t": "VARCHAR(80)",
+    "nulo": true,
+    "d": "Nombres (persona) o nombre de contacto (empresa)",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "apellidos",
+    "t": "VARCHAR(80)",
+    "nulo": true,
+    "d": "Apellidos (persona)",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "correo",
+    "t": "VARCHAR(120)",
+    "nulo": false,
+    "d": "Correo de ingreso, único",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "hash_contrasena",
+    "t": "VARCHAR(255)",
+    "nulo": false,
+    "d": "Hash bcrypt o Argon2, nunca la contraseña",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado",
+    "t": "ENUM('sin_confirmar', 'pendiente', 'activa', 'rechazada')",
+    "nulo": false,
+    "d": "sin_confirmar hasta el enlace; pendiente = empresa esperando aprobación",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "correo_confirmado_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "Cuándo confirmó el correo",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "intentos_fallidos",
+    "t": "TINYINT UNSIGNED",
+    "nulo": false,
+    "d": "Intentos de ingreso seguidos",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "bloqueado_hasta",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "Bloqueo de 15 min tras 5 intentos",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "acepto_politica_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "Aceptación de términos y política de privacidad",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "eliminado_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "Si eliminó su cuenta: datos personales borrados",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "correo"
+   ]
+  ]
+ },
+ {
+  "nombre": "empresa",
+  "desc": "Datos extra de una cuenta de empresa",
+  "area": "cuentas",
+  "cols": [
+   {
+    "n": "usuario_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "Cuenta de la empresa",
+    "fk": "usuario",
+    "pk": true
+   },
+   {
+    "n": "razon_social",
+    "t": "VARCHAR(150)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "rut",
+    "t": "VARCHAR(12)",
+    "nulo": false,
+    "d": "RUT con dígito verificador válido, único",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "direccion_retiro",
+    "t": "VARCHAR(200)",
+    "nulo": false,
+    "d": "Dirección para retiros de 20 o más equipos",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "aparece_en_lista",
+    "t": "BOOLEAN",
+    "nulo": false,
+    "d": "Acepta aparecer en Empresas que donan",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "logo",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "Ruta del logo para la lista pública",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "decidida_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Administrador que aprobó o rechazó",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "decidida_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "motivo_rechazo",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "rut"
+   ]
+  ]
+ },
+ {
+  "nombre": "trabajador",
+  "desc": "Cuenta interna: operario, técnico, supervisor o administrador",
+  "area": "cuentas",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "nombre",
+    "t": "VARCHAR(120)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "correo",
+    "t": "VARCHAR(120)",
+    "nulo": false,
+    "d": "Correo de trabajo, único",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "hash_contrasena",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "Nulo hasta que fija su contraseña",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "rol",
+    "t": "ENUM('operario', 'tecnico', 'supervisor', 'administrador')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "activo",
+    "t": "BOOLEAN",
+    "nulo": false,
+    "d": "Se desactiva, no se elimina",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "intentos_fallidos",
+    "t": "TINYINT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "bloqueado_hasta",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "correo"
+   ]
+  ]
+ },
+ {
+  "nombre": "token",
+  "desc": "Enlaces de un solo uso enviados por correo",
+  "area": "cuentas",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "tipo",
+    "t": "ENUM('confirmar_correo', 'recuperar_contrasena', 'fijar_contrasena')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "usuario_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "usuario",
+    "pk": false
+   },
+   {
+    "n": "trabajador_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "token_hash",
+    "t": "CHAR(64)",
+    "nulo": false,
+    "d": "SHA-256 del token; el token real solo va en el correo",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "vence_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "24 h (confirmar, fijar) o 30 min (recuperar)",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "usado_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "token_hash"
+   ]
+  ]
+ },
+ {
+  "nombre": "codigo_ingreso",
+  "desc": "Código de 6 dígitos del ingreso interno en dos pasos",
+  "area": "cuentas",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "trabajador_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "codigo_hash",
+    "t": "CHAR(64)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "vence_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "10 minutos",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "intentos",
+    "t": "TINYINT UNSIGNED",
+    "nulo": false,
+    "d": "Máximo 5",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "usado_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "punto_acopio",
+  "desc": "Lugar con tacho donde se dejan equipos",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "nombre",
+    "t": "VARCHAR(100)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "comuna",
+    "t": "VARCHAR(60)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "direccion",
+    "t": "VARCHAR(200)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "latitud",
+    "t": "DECIMAL(9,6)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "longitud",
+    "t": "DECIMAL(9,6)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "horario",
+    "t": "VARCHAR(120)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "nivel_pct",
+    "t": "TINYINT UNSIGNED",
+    "nulo": false,
+    "d": "Nivel anotado por el administrador",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "ultimo_retiro_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "requiere_retiro",
+    "t": "BOOLEAN",
+    "nulo": false,
+    "d": "Lo marca la tarea diaria",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "activo",
+    "t": "BOOLEAN",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "lote_sticker",
+  "desc": "Grupo de stickers generados juntos",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "tipo",
+    "t": "ENUM('punto', 'empresa', 'interno')",
+    "nulo": false,
+    "d": "Para un punto, para un retiro de empresa o interno de planta",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "punto_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "punto_acopio",
+    "pk": false
+   },
+   {
+    "n": "solicitud_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "solicitud_retiro",
+    "pk": false
+   },
+   {
+    "n": "cantidad",
+    "t": "SMALLINT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "sticker",
+  "desc": "Código de barras único que identifica a un equipo",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "codigo",
+    "t": "VARCHAR(16)",
+    "nulo": false,
+    "d": "RTI-ST-XXXXXXXX o RTI-IN-XXXXXXXX, sin 0, O, 1 ni I",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "lote_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "lote_sticker",
+    "pk": false
+   },
+   {
+    "n": "estado",
+    "t": "ENUM('libre', 'vinculado', 'anulado')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "codigo"
+   ]
+  ]
+ },
+ {
+  "nombre": "entrega",
+  "desc": "Uno o más equipos declarados juntos (o un equipo anónimo)",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "codigo",
+    "t": "VARCHAR(12)",
+    "nulo": false,
+    "d": "E-00000",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "usuario_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Nulo si es donación anónima",
+    "fk": "usuario",
+    "pk": false
+   },
+   {
+    "n": "canal",
+    "t": "ENUM('tacho', 'retiro_empresa', 'anonima')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creada_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "codigo"
+   ]
+  ]
+ },
+ {
+  "nombre": "categoria",
+  "desc": "Categoría de equipo y si guarda datos",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "nombre",
+    "t": "VARCHAR(40)",
+    "nulo": false,
+    "d": "Computador, Celular o tablet, Pantalla, Audio, Periférico, Cables, Otro",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "guarda_datos",
+    "t": "BOOLEAN",
+    "nulo": false,
+    "d": "Define si pasa por diagnóstico y borrado",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "nombre"
+   ]
+  ]
+ },
+ {
+  "nombre": "equipo",
+  "desc": "Equipo físico: la entidad central del sistema",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "entrega_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "entrega",
+    "pk": false
+   },
+   {
+    "n": "sticker_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Único: un sticker, un equipo",
+    "fk": "sticker",
+    "pk": false
+   },
+   {
+    "n": "categoria_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "categoria",
+    "pk": false
+   },
+   {
+    "n": "marca_modelo",
+    "t": "VARCHAR(120)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "serie_declarada",
+    "t": "VARCHAR(40)",
+    "nulo": true,
+    "d": "Serie o IMEI que escribió el usuario",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "serie_leida",
+    "t": "VARCHAR(40)",
+    "nulo": true,
+    "d": "Serie o IMEI que leyó el operario o el técnico",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "modalidad",
+    "t": "ENUM('donar', 'ganar_puntos')",
+    "nulo": false,
+    "d": "Empresa y anónimo: siempre donar",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "quito_cuenta",
+    "t": "ENUM('si', 'no', 'no_aplica')",
+    "nulo": false,
+    "d": "Respuesta del usuario para celulares y Mac",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "cuenta_bloqueada",
+    "t": "BOOLEAN",
+    "nulo": false,
+    "d": "La confirma el técnico; limita destino a Reciclar",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "peso_kg",
+    "t": "DECIMAL(6,2)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "foto_usuario",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "Se borra 6 meses después de Finalizado",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "foto_recepcion",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "punto_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Punto del sticker",
+    "fk": "punto_acopio",
+    "pk": false
+   },
+   {
+    "n": "retiro_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Lote del camión",
+    "fk": "retiro",
+    "pk": false
+   },
+   {
+    "n": "ubicacion_bodega",
+    "t": "VARCHAR(40)",
+    "nulo": true,
+    "d": "Estante, si está Retenido",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado",
+    "t": "ENUM('declarado', 'en_punto_acopio', 'en_traslado', 'no_recibido', 'recibido', 'retenido', 'entregado_policia', 'por_diagnosticar', 'por_borrar', 'por_definir_destino', 'esperando_aprobacion', 'con_destino', 'finalizado')",
+    "nulo": false,
+    "d": "Uno de los 13 estados; solo cambia por la tabla de transiciones",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "actualizado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "sticker_id"
+   ]
+  ]
+ },
+ {
+  "nombre": "historial_estado",
+  "desc": "Cada cambio de estado de un equipo (el recorrido que ve el usuario)",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "equipo_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "equipo",
+    "pk": false
+   },
+   {
+    "n": "estado_anterior",
+    "t": "ENUM('declarado', 'en_punto_acopio', 'en_traslado', 'no_recibido', 'recibido', 'retenido', 'entregado_policia', 'por_diagnosticar', 'por_borrar', 'por_definir_destino', 'esperando_aprobacion', 'con_destino', 'finalizado')",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado_nuevo",
+    "t": "ENUM('declarado', 'en_punto_acopio', 'en_traslado', 'no_recibido', 'recibido', 'retenido', 'entregado_policia', 'por_diagnosticar', 'por_borrar', 'por_definir_destino', 'esperando_aprobacion', 'con_destino', 'finalizado')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "usuario_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Si lo hizo el usuario",
+    "fk": "usuario",
+    "pk": false
+   },
+   {
+    "n": "trabajador_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Si lo hizo un trabajador",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "solicitud_retiro",
+  "desc": "Pedido de una empresa para retirar 20 o más equipos",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "entrega_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "entrega",
+    "pk": false
+   },
+   {
+    "n": "empresa_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "empresa",
+    "pk": false
+   },
+   {
+    "n": "direccion",
+    "t": "VARCHAR(200)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "fecha_preferida_1",
+    "t": "DATE",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "fecha_preferida_2",
+    "t": "DATE",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado",
+    "t": "ENUM('pendiente', 'programada', 'retirada', 'cancelada')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creada_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "entrega_id"
+   ]
+  ]
+ },
+ {
+  "nombre": "retiro",
+  "desc": "Retiro programado y su lote de camión",
+  "area": "logistica",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "codigo",
+    "t": "VARCHAR(10)",
+    "nulo": false,
+    "d": "L-0000",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "tipo",
+    "t": "ENUM('punto', 'empresa')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "punto_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "punto_acopio",
+    "pk": false
+   },
+   {
+    "n": "solicitud_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "solicitud_retiro",
+    "pk": false
+   },
+   {
+    "n": "fecha_programada",
+    "t": "DATE",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "programado_por",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "confirmado_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "confirmado_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "Al confirmar: equipos a En traslado",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "recepcion_cerrada_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "recepcion_cerrada_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "Al cerrar: no escaneados a No recibido",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "codigo"
+   ]
+  ]
+ },
+ {
+  "nombre": "reporte",
+  "desc": "Equipo reportado como robado (lista que mantiene el administrador)",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "serie_imei",
+    "t": "VARCHAR(40)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "equipo_descrito",
+    "t": "VARCHAR(120)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "origen",
+    "t": "VARCHAR(80)",
+    "nulo": false,
+    "d": "Por ejemplo: denuncia del dueño",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "n_denuncia",
+    "t": "VARCHAR(30)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "fecha",
+    "t": "DATE",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado",
+    "t": "ENUM('vigente', 'cerrado')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_por",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "caso_retencion",
+  "desc": "Equipo retenido y la decisión del supervisor",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "equipo_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "equipo",
+    "pk": false
+   },
+   {
+    "n": "reporte_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Nulo si la retención fue manual",
+    "fk": "reporte",
+    "pk": false
+   },
+   {
+    "n": "motivo",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "retenido_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Nulo si lo retuvo el sistema",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "retenido_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "decision",
+    "t": "ENUM('entregado_policia', 'liberado')",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "institucion",
+    "t": "ENUM('carabineros', 'pdi')",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "n_parte",
+    "t": "VARCHAR(30)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "notas",
+    "t": "TEXT",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "decidido_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "decidido_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "diagnostico",
+  "desc": "Diagnóstico del técnico (script o manual)",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "equipo_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "equipo",
+    "pk": false
+   },
+   {
+    "n": "tecnico_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "origen",
+    "t": "ENUM('script', 'manual')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "datos_script",
+    "t": "JSON",
+    "nulo": true,
+    "d": "JSON que entrega el script",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "modelo",
+    "t": "VARCHAR(120)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "cpu",
+    "t": "VARCHAR(80)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "ram",
+    "t": "VARCHAR(20)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "disco",
+    "t": "VARCHAR(40)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "sistema",
+    "t": "VARCHAR(40)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado_equipo",
+    "t": "ENUM('funciona', 'se_puede_reparar', 'solo_reciclaje')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "falla",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "tiene_datos",
+    "t": "BOOLEAN",
+    "nulo": false,
+    "d": "Si es falso, se salta el borrado",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "borrado",
+  "desc": "Cada intento de borrado (NIST SP 800-88)",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "equipo_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "equipo",
+    "pk": false
+   },
+   {
+    "n": "tecnico_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "metodo",
+    "t": "ENUM('limpiar', 'purgar', 'destruir')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "tecnica",
+    "t": "VARCHAR(80)",
+    "nulo": false,
+    "d": "Ej.: sobrescritura, borrado criptográfico, restablecimiento de fábrica",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "herramienta",
+    "t": "VARCHAR(80)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "resultado",
+    "t": "ENUM('completo', 'fallo')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "certificado",
+  "desc": "Certificado de borrado verificable",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "codigo",
+    "t": "VARCHAR(16)",
+    "nulo": false,
+    "d": "RTI-C-XXXXXXXX",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "equipo_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "equipo",
+    "pk": false
+   },
+   {
+    "n": "borrado_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "Borrado con resultado completo",
+    "fk": "borrado",
+    "pk": false
+   },
+   {
+    "n": "pdf_ruta",
+    "t": "VARCHAR(255)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "emitido_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "codigo"
+   ],
+   [
+    "equipo_id"
+   ]
+  ]
+ },
+ {
+  "nombre": "destino",
+  "desc": "Destino, puntos y salida del equipo",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "equipo_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "equipo",
+    "pk": false
+   },
+   {
+    "n": "tipo",
+    "t": "ENUM('reacondicionar_donar', 'vender', 'reciclar')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado_equipo",
+    "t": "ENUM('funciona', 'se_puede_reparar', 'solo_reciclaje')",
+    "nulo": false,
+    "d": "Para buscar en la tabla de puntos",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "precio_estimado",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "CLP, solo si es vender",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "puntos_sugeridos",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "ajuste",
+    "t": "INT",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "motivo_ajuste",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "puntos_finales",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "confirmado_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "confirmado_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "salida",
+    "t": "ENUM('donado', 'vendido', 'reciclado')",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "salida_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "equipo_id"
+   ]
+  ]
+ },
+ {
+  "nombre": "solicitud_aprobacion",
+  "desc": "Pedido al supervisor por ajuste > ±20 % o alto valor",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "equipo_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "equipo",
+    "pk": false
+   },
+   {
+    "n": "motivo",
+    "t": "ENUM('ajuste', 'alto_valor')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "pedida_por",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "pedida_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado",
+    "t": "ENUM('pendiente', 'aprobada', 'rechazada', 'cancelada')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "comentario",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "decidida_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "No puede ser quien la pidió",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "decidida_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "movimiento_puntos",
+  "desc": "Puntos de una persona por un equipo",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "usuario_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "usuario",
+    "pk": false
+   },
+   {
+    "n": "equipo_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "equipo",
+    "pk": false
+   },
+   {
+    "n": "puntos",
+    "t": "INT",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "estado",
+    "t": "ENUM('por_confirmar', 'confirmado', 'en_pausa')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "equipo_id"
+   ]
+  ]
+ },
+ {
+  "nombre": "tabla_puntos",
+  "desc": "Puntos por categoría y estado del equipo",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "categoria_id",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "categoria",
+    "pk": false
+   },
+   {
+    "n": "estado_equipo",
+    "t": "ENUM('funciona', 'se_puede_reparar', 'solo_reciclaje')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "puntos",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "por_kg",
+    "t": "BOOLEAN",
+    "nulo": false,
+    "d": "Cables: puntos por kilo",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "actualizado_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "actualizado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": [
+   [
+    "categoria_id",
+    "estado_equipo"
+   ]
+  ]
+ },
+ {
+  "nombre": "parametro",
+  "desc": "Valores configurables (umbral 20, 80 %, 14 días, ±20 %, monto alto valor, 72 h)",
+  "area": "control",
+  "cols": [
+   {
+    "n": "clave",
+    "t": "VARCHAR(40)",
+    "nulo": false,
+    "d": "Ej.: umbral_empresa, nivel_retiro, dias_sin_retiro",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "valor",
+    "t": "VARCHAR(40)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "descripcion",
+    "t": "VARCHAR(150)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "actualizado_por",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   },
+   {
+    "n": "actualizado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "noticia",
+  "desc": "Noticia publicada en la web",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "INT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "titulo",
+    "t": "VARCHAR(150)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "resumen",
+    "t": "VARCHAR(300)",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "texto",
+    "t": "TEXT",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "foto",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "empresa_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "Empresa relacionada",
+    "fk": "empresa",
+    "pk": false
+   },
+   {
+    "n": "estado",
+    "t": "ENUM('borrador', 'publicada')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "publicada_en",
+    "t": "DATETIME",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_por",
+    "t": "INT UNSIGNED",
+    "nulo": false,
+    "d": "",
+    "fk": "trabajador",
+    "pk": false
+   }
+  ],
+  "uniques": []
+ },
+ {
+  "nombre": "registro_actividad",
+  "desc": "Registro de todo lo que pasa; solo se agregan filas",
+  "area": "control",
+  "cols": [
+   {
+    "n": "id",
+    "t": "BIGINT UNSIGNED AUTO_INCREMENT",
+    "nulo": false,
+    "d": "Identificador",
+    "fk": null,
+    "pk": true
+   },
+   {
+    "n": "actor_tipo",
+    "t": "ENUM('usuario', 'trabajador', 'sistema')",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "actor_id",
+    "t": "INT UNSIGNED",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "accion",
+    "t": "VARCHAR(60)",
+    "nulo": false,
+    "d": "Ej.: genero_certificado, libero_equipo",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "entidad",
+    "t": "VARCHAR(40)",
+    "nulo": false,
+    "d": "Ej.: equipo, tabla_puntos",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "entidad_id",
+    "t": "VARCHAR(40)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "antes",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "despues",
+    "t": "VARCHAR(255)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "ip",
+    "t": "VARCHAR(45)",
+    "nulo": true,
+    "d": "",
+    "fk": null,
+    "pk": false
+   },
+   {
+    "n": "creado_en",
+    "t": "DATETIME",
+    "nulo": false,
+    "d": "",
+    "fk": null,
+    "pk": false
+   }
+  ],
+  "uniques": []
+ }
+]

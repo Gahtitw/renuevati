@@ -1,0 +1,8 @@
+config/.env.php
+vendor/
+*.log
+*.swp
+.DS_Store
+Thumbs.db
+uploads/
+correos_dev.log

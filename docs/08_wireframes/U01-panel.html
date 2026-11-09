@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>U01 · Mi panel (persona)</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1f2328;background:#ffffff;font-size:15px;line-height:1.45}
+a{color:#1f4e8c}a:hover{color:#123766}
+h1{margin:0;font-size:26px;line-height:1.2}
+h2{margin:0;font-size:18px}
+h3{margin:0;font-size:15px}
+p{margin:0}
+.muted{color:#57606a}
+.small{font-size:13px}
+.app{display:flex;flex-wrap:wrap;align-items:stretch;min-height:640px}
+.side{flex:1 1 220px;max-width:240px;background:#f3f4f6;border-right:1px solid #d0d4da;padding:20px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;margin-bottom:14px;color:#1f2328;text-decoration:none}
+.logo{width:26px;height:26px;border-radius:6px;border:2px solid #1f2328;box-sizing:border-box;display:inline-block}
+.role{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#57606a;margin:6px 8px}
+.nav{display:flex;align-items:center;min-height:40px;padding:0 10px;border-radius:8px;color:#1f2328;text-decoration:none}
+.nav:hover{background:#e5e7eb;color:#1f2328}
+.nav.on{background:#dfe3e8;font-weight:600}
+.badgecount{margin-left:auto;background:#2f3640;color:#ffffff;border-radius:999px;font-size:12px;padding:1px 8px}
+.main{flex:999 1 560px;min-width:0;padding:20px 32px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px}
+.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid #e3e6ea;padding-bottom:14px}
+.search{flex:1 1 280px;max-width:420px}
+.who{display:flex;gap:14px;align-items:center;font-size:14px}
+.card{border:1px solid #d0d4da;border-radius:10px;padding:16px;background:#ffffff;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+.soft{background:#f7f8fa}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.between{justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:12px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:8px;background:#2f3640;color:#ffffff;border:1px solid #2f3640;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.btn:hover{color:#ffffff;background:#1f252c}
+.btn.sec{background:#ffffff;color:#1f2328;border-color:#9aa1aa}
+.btn.sec:hover{background:#f3f4f6;color:#1f2328}
+.btn.danger{background:#a4262c;border-color:#a4262c}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn[disabled]{background:#e5e7eb;color:#57606a;border-color:#d0d4da;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #9aa1aa;background:#ffffff;font:inherit;font-size:14px;color:#1f2328;cursor:pointer}
+.pill.on{background:#2f3640;color:#ffffff;border-color:#2f3640}
+.ph{border:1px dashed #8c949e;background:#f3f4f6;color:#4b535c;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;padding:8px;box-sizing:border-box}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.field span.hint{font-weight:400;color:#57606a;font-size:13px}
+input,select,textarea{font:inherit;font-weight:400;padding:9px 12px;border:1px solid #9aa1aa;border-radius:8px;min-height:44px;box-sizing:border-box;width:100%;background:#ffffff;color:#1f2328}
+textarea{min-height:80px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400}
+.check input{width:20px;min-height:20px;height:20px;margin:2px 0 0;flex:0 0 auto}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid #c3c8cf;border-radius:10px;padding:12px;font-weight:400}
+.opt.on{border:2px solid #2f3640}
+.opt input{width:20px;min-height:20px;height:20px;margin:2px 0 0;flex:0 0 auto}
+.tw{overflow-x:auto;border:1px solid #d0d4da;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;background:#f3f4f6;padding:10px 12px;border-bottom:1px solid #d0d4da;white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #e3e6ea;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.b{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;background:#eceef1;color:#1f2328;white-space:nowrap}
+.b.ok{background:#e3f2e7;color:#1d5b2c}
+.b.warn{background:#fff1cc;color:#6b4300}
+.b.bad{background:#fde5e5;color:#8a1c1c}
+.b.info{background:#e3edf9;color:#1b4479}
+.alert{border:2px solid #a4262c;background:#fdf0f0;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.notice{border:1px solid #c9a227;background:#fff8e1;border-radius:10px;padding:12px 14px;font-size:14px}
+.info{border:1px solid #8fb0d9;background:#eef4fb;border-radius:10px;padding:12px 14px;font-size:14px}
+.kpi{font-size:28px;font-weight:700;line-height:1.1}
+.steps{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}
+.dot{width:24px;height:24px;border-radius:999px;border:2px solid #2f3640;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;box-sizing:border-box}
+.dot.on{background:#2f3640;color:#ffffff}
+.line{width:28px;height:2px;background:#9aa1aa}
+.tl{display:flex;flex-direction:column;gap:0}
+.tli{display:flex;gap:12px;align-items:flex-start;min-height:44px}
+.tlm{width:14px;height:14px;border-radius:999px;background:#2f3640;margin-top:4px;flex:0 0 auto}
+.tlm.off{background:#ffffff;border:2px solid #9aa1aa;box-sizing:border-box}
+.tlm.now{background:#ffffff;border:4px solid #2f3640;box-sizing:border-box}
+.pubnav{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:14px 32px;border-bottom:1px solid #e3e6ea}
+.pubnav .links{display:flex;flex-wrap:wrap;gap:18px;font-size:14px}
+.pubnav .links a{color:#1f2328;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 32px 40px;display:flex;flex-direction:column;gap:28px;box-sizing:border-box}
+.foot{border-top:1px solid #e3e6ea;background:#f3f4f6;padding:20px 32px;font-size:13px;display:flex;flex-wrap:wrap;gap:18px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.otp{width:48px;height:56px;text-align:center;font-size:22px;padding:0}
+.bot{border:1px solid #9aa1aa;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;max-width:360px;background:#ffffff}
+.avatar{width:44px;height:44px;border-radius:999px;border:2px solid #2f3640;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;box-sizing:border-box;flex:0 0 auto}
+.q{display:flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid #c3c8cf;border-radius:8px;font:inherit;font-size:14px;background:#ffffff;color:#1f2328;text-align:left;cursor:pointer;width:100%}
+.ans{background:#f3f4f6;border-radius:10px;padding:10px 12px;font-size:14px}
+.phone{width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#ffffff;overflow:hidden}
+.ptop{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #e3e6ea}
+.pbody{flex:1 1 auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.pfoot{padding:12px 18px 18px;display:flex;flex-direction:column;gap:10px;border-top:1px solid #e3e6ea}
+.full{width:100%}
+@media (max-width:760px){.g2,.g3,.g4,.split{grid-template-columns:minmax(0,1fr)}.main{padding:16px}.side{max-width:none}.wrap{padding:20px 16px}}
+</style>
+</head>
+<body>
+
+<div class="app">
+<aside class="side" aria-label="Menú">
+<a class="brand" href="#"><span class="logo" aria-hidden="true"></span>RenuevaTI</a>
+<div class="role">Persona</div>
+<nav class="col" style="gap: 2px"><a class="nav on" href="U01-panel.html" aria-current="page">Mi panel</a><a class="nav" href="U02a-equipos.html">Nueva entrega</a><a class="nav" href="U03-entregas.html">Mis entregas</a><a class="nav" href="U05-puntos.html">Mis puntos</a><a class="nav" href="U06-cuenta.html">Mi cuenta</a></nav>
+<div style="margin-top: auto; padding: 16px 8px 0" class="small muted"><button class="pill" type="button" aria-label="Agrandar la letra">Letra A+</button></div>
+</aside>
+<div class="main">
+<div class="topbar"><span class="muted small">Cuenta personal</span><div class="who"><span>Camila Fuentes · 2.300 pts</span><a href="P01-inicio.html">Cerrar sesión</a></div></div>
+
+<div class="row between"><h1>Hola, Camila</h1><a class="btn" href="U02a-equipos.html">+ Nueva entrega</a></div>
+<div class="g4">
+<div class="card"><span class="kpi">2.300 pts</span><span class="small muted">Saldo confirmado</span></div>
+<div class="card"><span class="kpi">5</span><span class="small muted">Equipos entregados</span></div>
+<div class="card"><span class="kpi">2</span><span class="small muted">En proceso</span></div>
+<div class="card"><span class="kpi">1</span><span class="small muted">Certificado de borrado</span></div>
+</div>
+<div class="split">
+<div class="card"><div class="row between"><h2>Entregas recientes</h2><a href="U03-entregas.html">Ver todas</a></div>
+<div class="tw"><table><thead><tr><th>Equipo</th><th>Estado</th><th></th></tr></thead><tbody><tr><td>Teclado Logitech</td><td><span class="b warn">Declarado: falta el sticker</span></td><td><a href="U02b-sticker.html">Vincular</a></td></tr><tr><td>Notebook HP Pavilion 14</td><td><span class="b info">Por diagnosticar</span></td><td><a href="U04-detalle.html">Ver</a></td></tr><tr><td>iPhone 11</td><td><span class="b">En revisión</span></td><td><a href="U04-detalle.html">Ver</a></td></tr><tr><td>Celular Samsung A12</td><td><span class="b ok">Con destino</span></td><td><a href="U04-detalle.html">Ver</a></td></tr></tbody></table></div></div>
+<div class="col"><div class="card"><h2>Puntos de acopio cercanos</h2><div class="ph" style="height: 140px">Mapa pequeño</div><span class="small"><strong>Supermercado Central</strong> · 1,2 km</span><span class="small"><strong>Municipalidad</strong> · 2,4 km</span></div>
+<div class="row" style="justify-content: flex-end"><button class="btn sec" type="button" aria-label="Abrir RecyclenBot">RecyclenBot</button></div></div>
+</div>
+</div>
+</div>
+</body>
+</html>

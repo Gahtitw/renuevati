@@ -1,0 +1,407 @@
+' RenuevaTI - Modelo de datos (MVP). Generado desde modelo.py.
+' 3 vistas: cuentas, logística y proceso técnico. Las tablas grises son de otra vista.
+
+@startuml ER1_cuentas
+title RenuevaTI · Modelo de datos (1 de 3): Cuentas y acceso
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam linetype ortho
+hide circle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+  HeaderBackgroundColor #E5E7EB
+}
+skinparam ArrowColor #374151
+entity "usuario" as usuario {
+  <b>PK</b> id : INT *
+  --
+  tipo : ENUM *
+  nombres : VARCHAR(80)
+  apellidos : VARCHAR(80)
+  correo : VARCHAR(120) *
+  hash_contrasena : VARCHAR(255) *
+  estado : ENUM *
+  correo_confirmado_en : DATETIME
+  intentos_fallidos : TINYINT *
+  bloqueado_hasta : DATETIME
+  acepto_politica_en : DATETIME *
+  creado_en : DATETIME *
+  eliminado_en : DATETIME
+}
+entity "empresa" as empresa {
+  <b>PK</b> usuario_id : INT *
+  --
+  razon_social : VARCHAR(150) *
+  rut : VARCHAR(12) *
+  direccion_retiro : VARCHAR(200) *
+  aparece_en_lista : BOOLEAN *
+  logo : VARCHAR(255)
+  FK decidida_por : INT
+  decidida_en : DATETIME
+  motivo_rechazo : VARCHAR(255)
+}
+entity "trabajador" as trabajador {
+  <b>PK</b> id : INT *
+  --
+  nombre : VARCHAR(120) *
+  correo : VARCHAR(120) *
+  hash_contrasena : VARCHAR(255)
+  rol : ENUM *
+  activo : BOOLEAN *
+  intentos_fallidos : TINYINT *
+  bloqueado_hasta : DATETIME
+  creado_en : DATETIME *
+}
+entity "token" as token {
+  <b>PK</b> id : INT *
+  --
+  tipo : ENUM *
+  FK usuario_id : INT
+  FK trabajador_id : INT
+  token_hash : CHAR(64) *
+  vence_en : DATETIME *
+  usado_en : DATETIME
+}
+entity "codigo_ingreso" as codigo_ingreso {
+  <b>PK</b> id : INT *
+  --
+  FK trabajador_id : INT *
+  codigo_hash : CHAR(64) *
+  vence_en : DATETIME *
+  intentos : TINYINT *
+  usado_en : DATETIME
+}
+usuario ||--o| empresa
+trabajador |o--o{ empresa
+usuario |o--o{ token
+trabajador |o--o{ token
+trabajador ||--o{ codigo_ingreso
+@enduml
+
+@startuml ER2_logistica
+title RenuevaTI · Modelo de datos (2 de 3): Equipos, stickers y retiros
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam linetype ortho
+hide circle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+  HeaderBackgroundColor #E5E7EB
+}
+skinparam ArrowColor #374151
+entity "punto_acopio" as punto_acopio {
+  <b>PK</b> id : INT *
+  --
+  nombre : VARCHAR(100) *
+  comuna : VARCHAR(60) *
+  direccion : VARCHAR(200) *
+  latitud : DECIMAL(9,6) *
+  longitud : DECIMAL(9,6) *
+  horario : VARCHAR(120) *
+  nivel_pct : TINYINT *
+  ultimo_retiro_en : DATETIME
+  requiere_retiro : BOOLEAN *
+  activo : BOOLEAN *
+}
+entity "lote_sticker" as lote_sticker {
+  <b>PK</b> id : INT *
+  --
+  tipo : ENUM *
+  FK punto_id : INT
+  FK solicitud_id : INT
+  cantidad : SMALLINT *
+  FK creado_por : INT
+  creado_en : DATETIME *
+}
+entity "sticker" as sticker {
+  <b>PK</b> id : INT *
+  --
+  codigo : VARCHAR(16) *
+  FK lote_id : INT
+  estado : ENUM *
+  creado_en : DATETIME *
+}
+entity "entrega" as entrega {
+  <b>PK</b> id : INT *
+  --
+  codigo : VARCHAR(12) *
+  FK usuario_id : INT
+  canal : ENUM *
+  creada_en : DATETIME *
+}
+entity "categoria" as categoria {
+  <b>PK</b> id : INT *
+  --
+  nombre : VARCHAR(40) *
+  guarda_datos : BOOLEAN *
+}
+entity "equipo" as equipo {
+  <b>PK</b> id : INT *
+  --
+  FK entrega_id : INT *
+  FK sticker_id : INT
+  FK categoria_id : INT *
+  marca_modelo : VARCHAR(120)
+  serie_declarada : VARCHAR(40)
+  serie_leida : VARCHAR(40)
+  modalidad : ENUM *
+  quito_cuenta : ENUM *
+  cuenta_bloqueada : BOOLEAN *
+  peso_kg : DECIMAL(6,2)
+  foto_usuario : VARCHAR(255)
+  foto_recepcion : VARCHAR(255)
+  FK punto_id : INT
+  FK retiro_id : INT
+  ubicacion_bodega : VARCHAR(40)
+  estado : ENUM *
+  creado_en : DATETIME *
+  actualizado_en : DATETIME *
+}
+entity "historial_estado" as historial_estado {
+  <b>PK</b> id : INT *
+  --
+  FK equipo_id : INT *
+  estado_anterior : ENUM
+  estado_nuevo : ENUM *
+  FK usuario_id : INT
+  FK trabajador_id : INT
+  creado_en : DATETIME *
+}
+entity "solicitud_retiro" as solicitud_retiro {
+  <b>PK</b> id : INT *
+  --
+  FK entrega_id : INT *
+  FK empresa_id : INT *
+  direccion : VARCHAR(200) *
+  fecha_preferida_1 : DATE *
+  fecha_preferida_2 : DATE
+  estado : ENUM *
+  creada_en : DATETIME *
+}
+entity "retiro" as retiro {
+  <b>PK</b> id : INT *
+  --
+  codigo : VARCHAR(10) *
+  tipo : ENUM *
+  FK punto_id : INT
+  FK solicitud_id : INT
+  fecha_programada : DATE *
+  FK programado_por : INT *
+  FK confirmado_por : INT
+  confirmado_en : DATETIME
+  FK recepcion_cerrada_por : INT
+  recepcion_cerrada_en : DATETIME
+}
+entity "empresa" as empresa #F3F4F6 {
+  <i>ver otra vista</i>
+}
+entity "usuario" as usuario #F3F4F6 {
+  <i>ver otra vista</i>
+}
+punto_acopio |o--o{ lote_sticker
+solicitud_retiro |o--o{ lote_sticker
+lote_sticker |o--o{ sticker
+usuario |o--o{ entrega
+entrega ||--o{ equipo
+sticker |o--o| equipo
+categoria ||--o{ equipo
+punto_acopio |o--o{ equipo
+retiro |o--o{ equipo
+equipo ||--o{ historial_estado
+usuario |o--o{ historial_estado
+entrega ||--o| solicitud_retiro
+empresa ||--o{ solicitud_retiro
+punto_acopio |o--o{ retiro
+solicitud_retiro |o--o{ retiro
+legend bottom left
+  Las columnas FK que terminan en _por, tecnico_id o trabajador_id apuntan a <b>trabajador</b>
+  (vista 1). No se dibujan aquí para que el diagrama se lea mejor.
+endlegend
+@enduml
+
+@startuml ER3_control
+title RenuevaTI · Modelo de datos (3 de 3): Proceso técnico y control
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam linetype ortho
+hide circle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+  HeaderBackgroundColor #E5E7EB
+}
+skinparam ArrowColor #374151
+entity "reporte" as reporte {
+  <b>PK</b> id : INT *
+  --
+  serie_imei : VARCHAR(40) *
+  equipo_descrito : VARCHAR(120)
+  origen : VARCHAR(80) *
+  n_denuncia : VARCHAR(30) *
+  fecha : DATE *
+  estado : ENUM *
+  FK creado_por : INT *
+}
+entity "caso_retencion" as caso_retencion {
+  <b>PK</b> id : INT *
+  --
+  FK equipo_id : INT *
+  FK reporte_id : INT
+  motivo : VARCHAR(255)
+  FK retenido_por : INT
+  retenido_en : DATETIME *
+  decision : ENUM
+  institucion : ENUM
+  n_parte : VARCHAR(30)
+  notas : TEXT
+  FK decidido_por : INT
+  decidido_en : DATETIME
+}
+entity "diagnostico" as diagnostico {
+  <b>PK</b> id : INT *
+  --
+  FK equipo_id : INT *
+  FK tecnico_id : INT *
+  origen : ENUM *
+  datos_script : JSON
+  modelo : VARCHAR(120)
+  cpu : VARCHAR(80)
+  ram : VARCHAR(20)
+  disco : VARCHAR(40)
+  sistema : VARCHAR(40)
+  estado_equipo : ENUM *
+  falla : VARCHAR(255)
+  tiene_datos : BOOLEAN *
+  creado_en : DATETIME *
+}
+entity "borrado" as borrado {
+  <b>PK</b> id : INT *
+  --
+  FK equipo_id : INT *
+  FK tecnico_id : INT *
+  metodo : ENUM *
+  tecnica : VARCHAR(80) *
+  herramienta : VARCHAR(80) *
+  resultado : ENUM *
+  creado_en : DATETIME *
+}
+entity "certificado" as certificado {
+  <b>PK</b> id : INT *
+  --
+  codigo : VARCHAR(16) *
+  FK equipo_id : INT *
+  FK borrado_id : INT *
+  pdf_ruta : VARCHAR(255) *
+  emitido_en : DATETIME *
+}
+entity "destino" as destino {
+  <b>PK</b> id : INT *
+  --
+  FK equipo_id : INT *
+  tipo : ENUM *
+  estado_equipo : ENUM *
+  precio_estimado : INT
+  puntos_sugeridos : INT *
+  ajuste : INT *
+  motivo_ajuste : VARCHAR(255)
+  puntos_finales : INT *
+  FK confirmado_por : INT
+  confirmado_en : DATETIME
+  salida : ENUM
+  salida_en : DATETIME
+}
+entity "solicitud_aprobacion" as solicitud_aprobacion {
+  <b>PK</b> id : INT *
+  --
+  FK equipo_id : INT *
+  motivo : ENUM *
+  FK pedida_por : INT *
+  pedida_en : DATETIME *
+  estado : ENUM *
+  comentario : VARCHAR(255)
+  FK decidida_por : INT
+  decidida_en : DATETIME
+}
+entity "movimiento_puntos" as movimiento_puntos {
+  <b>PK</b> id : INT *
+  --
+  FK usuario_id : INT *
+  FK equipo_id : INT *
+  puntos : INT *
+  estado : ENUM *
+  creado_en : DATETIME *
+}
+entity "tabla_puntos" as tabla_puntos {
+  <b>PK</b> id : INT *
+  --
+  FK categoria_id : INT *
+  estado_equipo : ENUM *
+  puntos : INT *
+  por_kg : BOOLEAN *
+  FK actualizado_por : INT
+  actualizado_en : DATETIME *
+}
+entity "parametro" as parametro {
+  <b>PK</b> clave : VARCHAR(40) *
+  --
+  valor : VARCHAR(40) *
+  descripcion : VARCHAR(150) *
+  FK actualizado_por : INT
+  actualizado_en : DATETIME *
+}
+entity "noticia" as noticia {
+  <b>PK</b> id : INT *
+  --
+  titulo : VARCHAR(150) *
+  resumen : VARCHAR(300) *
+  texto : TEXT *
+  foto : VARCHAR(255)
+  FK empresa_id : INT
+  estado : ENUM *
+  publicada_en : DATETIME
+  FK creado_por : INT *
+}
+entity "registro_actividad" as registro_actividad {
+  <b>PK</b> id : BIGINT *
+  --
+  actor_tipo : ENUM *
+  actor_id : INT
+  accion : VARCHAR(60) *
+  entidad : VARCHAR(40) *
+  entidad_id : VARCHAR(40)
+  antes : VARCHAR(255)
+  despues : VARCHAR(255)
+  ip : VARCHAR(45)
+  creado_en : DATETIME *
+}
+entity "categoria" as categoria #F3F4F6 {
+  <i>ver otra vista</i>
+}
+entity "empresa" as empresa #F3F4F6 {
+  <i>ver otra vista</i>
+}
+entity "equipo" as equipo #F3F4F6 {
+  <i>ver otra vista</i>
+}
+entity "usuario" as usuario #F3F4F6 {
+  <i>ver otra vista</i>
+}
+equipo ||--o{ caso_retencion
+reporte |o--o{ caso_retencion
+equipo ||--o{ diagnostico
+equipo ||--o{ borrado
+equipo ||--o| certificado
+borrado ||--o{ certificado
+equipo ||--o| destino
+equipo ||--o{ solicitud_aprobacion
+usuario ||--o{ movimiento_puntos
+equipo ||--o| movimiento_puntos
+categoria ||--o{ tabla_puntos
+empresa |o--o{ noticia
+legend bottom left
+  Las columnas FK que terminan en _por, tecnico_id o trabajador_id apuntan a <b>trabajador</b>
+  (vista 1). No se dibujan aquí para que el diagrama se lea mejor.
+endlegend
+@enduml
