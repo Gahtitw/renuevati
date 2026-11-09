@@ -369,18 +369,32 @@ Cuando Juan pida un cambio:
 > Actualiza esta sección al final de cada sesión de trabajo: qué quedó listo, qué falta y el próximo paso.
 
 - **Fecha de la última actualización:** 09-11-2026
-- **Listo:** estructura base completa del proyecto PHP. Archivos creados:
-  - `config/` (bootstrap, db, sesion, constantes, .env.php)
-  - `includes/` (header, footer, funciones, transiciones — máquina de estados completa)
-  - `assets/css/estilos.css` y `assets/js/main.js`
-  - `cuentas/` (login, registro, confirmar, logout)
-  - `publico/` (index, verificar)
-  - `equipos/mis-equipos.php`, `admin/panel.php`
-  - `scripts/cargar_demo.php`
-  - `.gitignore`
-- **Próximo paso:** conectar XAMPP, importar `docs/06_datos/schema.sql`, correr `cargar_demo.php` y
-  probar el flujo completo de registro → confirmación → login. Luego construir el Módulo 1.
-- **Pendientes o dudas abiertas:** confirmar la versión de MariaDB de XAMPP de Juan.
+- **Listo:**
+  - Estructura completa del proyecto PHP en XAMPP (MariaDB 10.4.32, PHP 8.2.12)
+  - `config/` (bootstrap, db, sesion, constantes, .env.php — este último fuera del repo)
+  - `includes/` (header con sidebar por rol, footer, funciones, transiciones — máquina de estados completa)
+  - `assets/css/estilos.css` (diseño completo con tokens de marca verde/carbón, layout sidebar, auth dos columnas)
+  - `assets/js/main.js` (sidebar mobile, pills de categoría, template de equipo, sticker uppercase)
+  - `cuentas/` (login, registro, confirmar, logout) — diseño de dos columnas con lateral de marca
+  - `publico/` (index con hero + pasos, verificar.php)
+  - **Módulo 1 completo:** declarar.php, vincular-sticker.php, declarar-listo.php, detalle.php, mis-equipos.php
+  - **Logística stickers:** lotes-stickers.php, generar-pdf-stickers.php (PDF A4 con QR, 20 por página)
+  - `libs/` (phpqrcode + FPDF instalados sin Composer)
+  - `scripts/cargar_demo.php` (parámetros, categorías, punto de acopio, 4 trabajadores, 1 usuario, 30 stickers)
+  - `admin/panel.php`
+  - Git inicializado, commit inicial hecho (116 archivos)
+  - Base de datos importada y datos de demo cargados (verificado en XAMPP)
+  - Flujo login → mis-equipos → declarar funcionando (probado en navegador)
+- **Próximo paso:** construir **Módulo 2 (recepción)**: recepcion/recibir.php (O01a), sin-sticker.php (O01d),
+  clasificar.php (O01b), pendientes.php (O02). Revisar wireframes O01a–O01d antes de empezar.
+- **Pendientes:**
+  - `cuentas/registro.php` — actualizar al nuevo diseño de dos columnas (igual que login)
+  - `equipos/eliminar.php` — eliminar equipo declarado sin sticker
+  - Páginas admin: trabajadores, empresas, puntos-acopio, parametros, categorias, reportados, reportes
+  - Módulos 3 (borrado/certificado) y 4 (destino/aprobaciones)
+  - `docs/pruebas/plan_de_pruebas.md` — 30 casos de prueba
+  - Tests PHPUnit en `tests/`
+  - Logos: guardar en `assets/img/logo-marca.png` y `assets/img/logo-completo.png`
 
 ---
 
