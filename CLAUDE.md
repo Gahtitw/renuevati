@@ -376,28 +376,31 @@ Cuando Juan pida un cambio:
   - `assets/css/estilos.css` (diseño completo con tokens de marca verde/carbón, layout sidebar, auth dos columnas)
   - `assets/js/main.js` (sidebar mobile, pills de categoría, template de equipo, sticker uppercase)
   - `cuentas/` (login, registro, confirmar, logout) — diseño de dos columnas con lateral de marca
-  - `publico/` (index con hero + pasos, verificar.php)
+  - `publico/` (index con hero + pasos, verificar.php mejorado — búsqueda por GET y POST, serie parcialmente oculta)
   - **Módulo 1 completo:** declarar.php, vincular-sticker.php, declarar-listo.php, detalle.php, mis-equipos.php
   - **Logística stickers:** lotes-stickers.php, generar-pdf-stickers.php (PDF A4 con QR, 20 por página)
   - `libs/` (phpqrcode + FPDF instalados sin Composer)
   - `scripts/cargar_demo.php` (parámetros, categorías, punto de acopio, 4 trabajadores, 1 usuario, 30 stickers)
   - `admin/panel.php`
-  - Git inicializado, commits hechos (Módulos 1 y 2)
+  - Git inicializado, commits hechos (Módulos 1, 2, 3, 4 y admin)
   - Base de datos importada y datos de demo cargados (verificado en XAMPP)
   - Flujo login → mis-equipos → declarar funcionando (probado en navegador)
   - **Módulo 2 completo:** logistica/retiros.php (RF-36, RF-38), recepcion/recibir.php (RF-39 a RF-48),
     recepcion/sin-sticker.php (RF-42), recepcion/clasificar.php (RF-45 a RF-47),
     recepcion/pendientes.php (O02), supervisor/retenidos.php (RF-59, RF-60)
-- **Próximo paso:** construir **Módulo 3 (borrado con certificado)**: tecnico/cola.php, tecnico/diagnostico.php,
-  tecnico/borrado.php (RF-49, RF-50), tecnico/certificado.php (RF-51, RF-52, RF-53),
-  publico/verificar.php mejorado (RF-12). Revisar wireframes TE01, TE02a, TE02b, TE02d, P02 antes de empezar.
+  - **Módulo 3 completo:** tecnico/cola.php (TE01), tecnico/ficha.php (TE02a+b+c — diagnóstico, borrado,
+    certificado PDF con QR), tecnico/descargar-certificado.php, publico/verificar.php (P02, RF-12)
+  - **Módulo 4 completo:** destino en tecnico/ficha.php paso 3 (RF-54, RF-56, RF-58),
+    supervisor/aprobaciones.php (S01, RF-61)
+  - **Páginas admin completas:** trabajadores, empresas, puntos-acopio, parametros (RNF-22),
+    categorias, reportados (RF-44), reportes/KPIs (RF-66)
+  - storage/certificados/ (directorio para PDFs de certificados, excluido del repo)
+- **Próximo paso:** revisar el sistema en el navegador, corregir errores que aparezcan,
+  y escribir `docs/pruebas/plan_de_pruebas.md` con los 30 casos de prueba.
 - **Pendientes:**
   - `cuentas/registro.php` — actualizar al nuevo diseño de dos columnas (igual que login)
   - `equipos/eliminar.php` — eliminar equipo declarado sin sticker
-  - Páginas admin: trabajadores, empresas, puntos-acopio, parametros, categorias, reportados, reportes
-  - **Módulo 3** (borrado/certificado): tecnico/cola.php, diagnostico.php, borrado.php, certificado.php
-  - **Módulo 4** (destino/aprobaciones): tecnico/destino.php, supervisor/aprobaciones.php
-  - `docs/pruebas/plan_de_pruebas.md` — 30 casos de prueba
+  - `docs/pruebas/plan_de_pruebas.md` — 30 casos de prueba (compromiso objetivo específico 1)
   - Tests PHPUnit en `tests/`
   - Logos: guardar en `assets/img/logo-marca.png` y `assets/img/logo-completo.png`
 
