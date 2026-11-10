@@ -16,9 +16,15 @@ $es_trabajador = trabajador_logueado();
 $es_usuario    = !$es_trabajador && usuario_logueado();
 
 // Ruta del logo (con fallback si no existe el archivo)
-$logo_marca    = BASE_URL . '/assets/img/logo-marca.png';
-$logo_completo = BASE_URL . '/assets/img/logo-completo.png';
-$hay_logo      = file_exists(ROOT . '/assets/img/logo-marca.png');
+// Preferir versiones sin fondo si existen
+$logo_marca    = file_exists(ROOT . '/assets/img/logo-marca-sin-fondo.png')
+    ? BASE_URL . '/assets/img/logo-marca-sin-fondo.png'
+    : BASE_URL . '/assets/img/logo-marca.png';
+$logo_completo = file_exists(ROOT . '/assets/img/logo-completo-sin-fondo.png')
+    ? BASE_URL . '/assets/img/logo-completo-sin-fondo.png'
+    : BASE_URL . '/assets/img/logo-completo.png';
+$hay_logo      = file_exists(ROOT . '/assets/img/logo-marca-sin-fondo.png')
+               || file_exists(ROOT . '/assets/img/logo-marca.png');
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -154,11 +160,7 @@ $menus_trabajador = [
     '/recepcion/pendientes.php'=> 'Pendientes',
   ],
   'tecnico' => [
-    '/tecnico/cola.php'          => 'Cola de equipos',
-    '/tecnico/diagnostico.php'   => 'Diagnóstico',
-    '/tecnico/borrado.php'       => 'Borrado seguro',
-    '/tecnico/certificado.php'   => 'Certificados',
-    '/tecnico/destino.php'       => 'Definir destino',
+    '/tecnico/cola.php' => 'Cola de equipos',
   ],
   'supervisor' => [
     '/supervisor/aprobaciones.php' => 'Aprobaciones',

@@ -2,7 +2,13 @@
 require_once __DIR__ . '/../config/bootstrap.php';
 
 $titulo = 'Inicio';
-$hay_logo = file_exists(ROOT . '/assets/img/logo-marca.png');
+$hay_logo      = file_exists(ROOT . '/assets/img/logo-marca-sin-fondo.png') || file_exists(ROOT . '/assets/img/logo-marca.png');
+$logo_completo = file_exists(ROOT . '/assets/img/logo-completo-sin-fondo.png')
+    ? BASE_URL . '/assets/img/logo-completo-sin-fondo.png'
+    : BASE_URL . '/assets/img/logo-completo.png';
+$logo_marca    = file_exists(ROOT . '/assets/img/logo-marca-sin-fondo.png')
+    ? BASE_URL . '/assets/img/logo-marca-sin-fondo.png'
+    : BASE_URL . '/assets/img/logo-marca.png';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -20,7 +26,7 @@ $hay_logo = file_exists(ROOT . '/assets/img/logo-marca.png');
 <nav class="publico-nav" aria-label="Navegación principal">
   <a href="<?= BASE_URL ?>/publico/index.php" class="marca" aria-label="RenuevaTI inicio">
     <?php if ($hay_logo): ?>
-      <img src="<?= BASE_URL ?>/assets/img/logo-completo.png" alt="RenuevaTI" style="height:38px;width:auto">
+      <img src="<?= $logo_completo ?>" alt="RenuevaTI" style="height:38px;width:auto">
     <?php else: ?>
       <span class="marca-letra" aria-hidden="true">R</span>
       <span class="marca-nombre">RenuevaTI</span>

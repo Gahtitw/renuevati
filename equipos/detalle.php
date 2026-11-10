@@ -19,13 +19,13 @@ $st = $pdo->prepare("
            s.codigo AS sticker_codigo,
            en.codigo AS entrega_codigo, en.id AS entrega_id,
            p.nombre AS punto_nombre, p.direccion AS punto_dir, p.comuna AS punto_comuna,
-           cert.codigo_verificacion, cert.pdf_ruta
+           cert.codigo AS codigo_verificacion, cert.pdf_ruta
       FROM equipo eq
       JOIN entrega en ON en.id = eq.entrega_id
       JOIN categoria cat ON cat.id = eq.categoria_id
       LEFT JOIN sticker s ON s.id = eq.sticker_id
       LEFT JOIN punto_acopio p ON p.id = eq.punto_id
-      LEFT JOIN certificado_borrado cert ON cert.equipo_id = eq.id
+      LEFT JOIN certificado cert ON cert.equipo_id = eq.id
      WHERE eq.id = ? AND en.usuario_id = ?
 ");
 $st->execute([$equipo_id, $_SESSION['user_id']]);
@@ -279,12 +279,10 @@ require_once ROOT . '/includes/header.php';
           Código: <code><?= h($equipo['codigo_verificacion']) ?></code>
         </p>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <?php if ($equipo['pdf_ruta']): ?>
-            <a href="<?= BASE_URL . '/' . h($equipo['pdf_ruta']) ?>"
-               class="btn btn-verde btn-block" target="_blank" download>
-              Descargar certificado PDF
-            </a>
-          <?php endif; ?>
+          <a href="<?= BASE_URL ?>/tecnico/descargar-certificado.php?equipo=<?= $equipo['id'] ?>"
+             class="btn btn-verde btn-block" target="_blank">
+            Descargar certificado PDF
+          </a>
           <a href="<?= BASE_URL ?>/publico/verificar.php?codigo=<?= urlencode($equipo['codigo_verificacion']) ?>"
              class="btn btn-borde btn-block" target="_blank">
             Verificar en línea

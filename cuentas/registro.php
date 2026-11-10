@@ -132,106 +132,161 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$titulo = 'Crear cuenta';
-require_once ROOT . '/includes/header.php';
+$hay_logo = file_exists(ROOT . '/assets/img/logo-marca-sin-fondo.png') || file_exists(ROOT . '/assets/img/logo-marca.png');
+$logo_src = file_exists(ROOT . '/assets/img/logo-marca-sin-fondo.png')
+    ? BASE_URL . '/assets/img/logo-marca-sin-fondo.png'
+    : BASE_URL . '/assets/img/logo-marca.png';
 ?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear cuenta · RenuevaTI</title>
+  <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/estilos.css">
+  <link rel="icon" href="<?= BASE_URL ?>/assets/img/logo-marca.png" type="image/png">
+</head>
+<body>
+<div class="auth-wrapper">
 
-<div class="auth-box" style="max-width:500px">
-  <h1>Crear cuenta</h1>
-
-  <?php if ($errores): ?>
-    <div class="alerta alerta-error">
-      <?php foreach ($errores as $e): ?>
-        <div><?= $e /* puede contener HTML de enlace, revisado arriba */ ?></div>
-      <?php endforeach; ?>
-    </div>
-  <?php endif; ?>
-
-  <form method="post" id="formRegistro">
-    <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
-
-    <!-- Selector de tipo de cuenta -->
-    <div class="tipo-selector">
-      <?php foreach (['persona' => ['🧑', 'Persona'], 'empresa' => ['🏢', 'Empresa']] as $val => [$icono, $label]): ?>
-        <label class="tipo-opcion">
-          <input type="radio" name="tipo" value="<?= $val ?>"
-                 <?= ($datos['tipo'] ?? 'persona') === $val ? 'checked' : '' ?>
-                 onchange="toggleTipo(this.value)">
-          <span class="tipo-opcion-label">
-            <strong><?= $icono ?></strong><?= $label ?>
-          </span>
-        </label>
-      <?php endforeach; ?>
-    </div>
-
-    <!-- Campos de persona -->
-    <div id="secPersona">
-      <div class="campo">
-        <label for="nombres">Nombre(s)</label>
-        <input type="text" id="nombres" name="nombres" autocomplete="given-name"
-               value="<?= h($datos['nombres'] ?? '') ?>">
+  <!-- Panel lateral de marca -->
+  <div class="auth-lateral" aria-hidden="true">
+    <?php if ($hay_logo): ?>
+      <img src="<?= $logo_src ?>" alt="Logo RenuevaTI" class="logo-auth">
+    <?php else: ?>
+      <div class="logo-letra">R</div>
+    <?php endif; ?>
+    <h2>RenuevaTI</h2>
+    <p>Registra tus equipos dados de baja y recibe un certificado de borrado seguro.</p>
+    <div style="margin-top:32px;display:flex;flex-direction:column;gap:12px;text-align:left;width:100%;max-width:280px">
+      <div style="display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.7);font-size:.88rem">
+        <span style="color:#74c89a;font-size:1rem">✓</span> Seguimiento de tu equipo en cada etapa
       </div>
-      <div class="campo">
-        <label for="apellidos">Apellidos</label>
-        <input type="text" id="apellidos" name="apellidos" autocomplete="family-name"
-               value="<?= h($datos['apellidos'] ?? '') ?>">
+      <div style="display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.7);font-size:.88rem">
+        <span style="color:#74c89a;font-size:1rem">✓</span> Certificado NIST SP 800-88 descargable
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;color:rgba(255,255,255,.7);font-size:.88rem">
+        <span style="color:#74c89a;font-size:1rem">✓</span> Nada se bota — donamos, vendemos o reciclamos
       </div>
     </div>
+  </div>
 
-    <!-- Campos de empresa -->
-    <div id="secEmpresa" style="display:none">
-      <div class="campo">
-        <label for="nombres_empresa">Nombre del contacto</label>
-        <input type="text" id="nombres_empresa" name="nombres"
-               value="<?= h($datos['nombres'] ?? '') ?>">
+  <!-- Panel del formulario -->
+  <div class="auth-form-panel">
+    <div class="auth-box">
+      <div style="margin-bottom:24px">
+        <h1>Crear cuenta</h1>
+        <p class="subtitulo">Es gratis. Solo necesitas un correo electrónico.</p>
       </div>
-      <div class="campo">
-        <label for="razon_social">Razón social</label>
-        <input type="text" id="razon_social" name="razon_social"
-               value="<?= h($datos['razon_social'] ?? '') ?>">
+
+      <?php if ($errores): ?>
+        <div class="alerta alerta-error" role="alert">
+          <span class="alerta-icono" aria-hidden="true">✕</span>
+          <div>
+            <?php foreach ($errores as $e): ?>
+              <div><?= $e /* puede contener HTML de enlace, revisado arriba */ ?></div>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      <?php endif; ?>
+
+      <form method="post" id="formRegistro" novalidate>
+        <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
+
+        <!-- Selector de tipo de cuenta -->
+        <div class="tipo-selector" style="margin-bottom:20px">
+          <?php foreach (['persona' => ['🧑', 'Persona'], 'empresa' => ['🏢', 'Empresa']] as $val => [$icono, $label]): ?>
+            <label class="tipo-opcion">
+              <input type="radio" name="tipo" value="<?= $val ?>"
+                     <?= ($datos['tipo'] ?? 'persona') === $val ? 'checked' : '' ?>
+                     onchange="toggleTipo(this.value)">
+              <span class="tipo-opcion-label">
+                <strong><?= $icono ?></strong><?= $label ?>
+              </span>
+            </label>
+          <?php endforeach; ?>
+        </div>
+
+        <!-- Campos de persona -->
+        <div id="secPersona">
+          <div class="form-grupo">
+            <label for="nombres">Nombre(s)</label>
+            <input type="text" id="nombres" name="nombres" class="campo" autocomplete="given-name"
+                   value="<?= h($datos['nombres'] ?? '') ?>" placeholder="Juan">
+          </div>
+          <div class="form-grupo">
+            <label for="apellidos">Apellidos</label>
+            <input type="text" id="apellidos" name="apellidos" class="campo" autocomplete="family-name"
+                   value="<?= h($datos['apellidos'] ?? '') ?>" placeholder="Pérez González">
+          </div>
+        </div>
+
+        <!-- Campos de empresa -->
+        <div id="secEmpresa" style="display:none">
+          <div class="form-grupo">
+            <label for="nombres_empresa">Nombre del contacto</label>
+            <input type="text" id="nombres_empresa" name="nombres" class="campo"
+                   value="<?= h($datos['nombres'] ?? '') ?>" placeholder="Juan Pérez">
+          </div>
+          <div class="form-grupo">
+            <label for="razon_social">Razón social</label>
+            <input type="text" id="razon_social" name="razon_social" class="campo"
+                   value="<?= h($datos['razon_social'] ?? '') ?>" placeholder="Empresa S.A.">
+          </div>
+          <div class="form-grupo">
+            <label for="rut">RUT de la empresa</label>
+            <input type="text" id="rut" name="rut" class="campo" placeholder="76.123.456-7"
+                   value="<?= h($datos['rut'] ?? '') ?>">
+          </div>
+          <div class="form-grupo">
+            <label for="dir_retiro">Dirección de retiro</label>
+            <input type="text" id="dir_retiro" name="dir_retiro" class="campo"
+                   value="<?= h($datos['dir_retiro'] ?? '') ?>" placeholder="Av. Ejemplo 1234, Santiago">
+            <span class="form-ayuda">Para retiros de 20 o más equipos.</span>
+          </div>
+        </div>
+
+        <!-- Correo y contraseña (comunes) -->
+        <div class="form-grupo">
+          <label for="correo">Correo electrónico</label>
+          <input type="email" id="correo" name="correo" class="campo" required autocomplete="email"
+                 value="<?= h($datos['correo'] ?? '') ?>" placeholder="tu@correo.cl">
+        </div>
+        <div class="form-grupo">
+          <label for="contrasena">Contraseña</label>
+          <input type="password" id="contrasena" name="contrasena" class="campo"
+                 required autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+        </div>
+        <div class="form-grupo">
+          <label for="confirmar">Confirmar contraseña</label>
+          <input type="password" id="confirmar" name="confirmar" class="campo"
+                 required autocomplete="new-password" placeholder="Repite tu contraseña">
+        </div>
+
+        <div class="form-grupo">
+          <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-weight:400">
+            <input type="checkbox" name="acepto_politica" value="1" style="margin-top:2px;accent-color:var(--verde)">
+            <span class="texto-sm">Acepto la <a href="<?= BASE_URL ?>/publico/privacidad.php" target="_blank">política de privacidad</a></span>
+          </label>
+        </div>
+
+        <div style="margin-top:8px">
+          <button type="submit" class="btn btn-verde btn-lg btn-block">Crear cuenta</button>
+        </div>
+      </form>
+
+      <div style="margin-top:20px;text-align:center;font-size:var(--tam-sm);color:var(--texto-suave)">
+        ¿Ya tienes cuenta? <a href="<?= BASE_URL ?>/cuentas/login.php" style="font-weight:600">Ingresar</a>
       </div>
-      <div class="campo">
-        <label for="rut">RUT de la empresa (ej: 76.123.456-7)</label>
-        <input type="text" id="rut" name="rut" placeholder="12.345.678-9"
-               value="<?= h($datos['rut'] ?? '') ?>">
-      </div>
-      <div class="campo">
-        <label for="dir_retiro">Dirección de retiro</label>
-        <input type="text" id="dir_retiro" name="dir_retiro"
-               value="<?= h($datos['dir_retiro'] ?? '') ?>">
-        <span class="campo-nota">Para retiros de 20 o más equipos.</span>
+
+      <div style="margin-top:12px;text-align:center">
+        <a href="<?= BASE_URL ?>/publico/index.php" style="font-size:var(--tam-sm);color:var(--texto-pálido)">← Volver al inicio</a>
       </div>
     </div>
+  </div>
 
-    <!-- Correo y contraseña (comunes) -->
-    <div class="campo">
-      <label for="correo">Correo electrónico</label>
-      <input type="email" id="correo" name="correo" required autocomplete="email"
-             value="<?= h($datos['correo'] ?? '') ?>">
-    </div>
-    <div class="campo">
-      <label for="contrasena">Contraseña</label>
-      <input type="password" id="contrasena" name="contrasena" required autocomplete="new-password">
-      <span class="campo-nota">Mínimo 8 caracteres.</span>
-    </div>
-    <div class="campo">
-      <label for="confirmar">Confirmar contraseña</label>
-      <input type="password" id="confirmar" name="confirmar" required autocomplete="new-password">
-    </div>
-
-    <div class="campo">
-      <label class="campo-check">
-        <input type="checkbox" name="acepto_politica" value="1">
-        Acepto la <a href="<?= BASE_URL ?>/publico/privacidad.php" target="_blank">política de privacidad</a>
-      </label>
-    </div>
-
-    <button type="submit" class="btn btn-oscuro btn-block">Crear cuenta</button>
-  </form>
-
-  <p class="auth-link">¿Ya tienes cuenta? <a href="<?= BASE_URL ?>/cuentas/login.php">Ingresar</a></p>
 </div>
-
+<script src="<?= BASE_URL ?>/assets/js/main.js"></script>
 <script>
 function toggleTipo(tipo) {
   document.getElementById('secPersona').style.display  = tipo === 'persona' ? '' : 'none';
@@ -241,8 +296,7 @@ function toggleTipo(tipo) {
   document.getElementById('rut').required              = tipo === 'empresa';
   document.getElementById('dir_retiro').required       = tipo === 'empresa';
 }
-// Aplicar estado inicial
 toggleTipo(document.querySelector('input[name="tipo"]:checked')?.value || 'persona');
 </script>
-
-<?php require_once ROOT . '/includes/footer.php'; ?>
+</body>
+</html>

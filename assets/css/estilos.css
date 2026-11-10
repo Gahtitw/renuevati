@@ -1248,3 +1248,66 @@ footer a:hover { color: var(--verde); }
   .grid-tarjetas { grid-template-columns: 1fr; }
   .selector-tipo { grid-template-columns: 1fr; }
 }
+
+/* ============================================================
+   UTILIDADES ADICIONALES
+   ============================================================ */
+
+/* Columna flex (reemplaza style="display:flex;flex-direction:column;gap:...") */
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Texto centrado */
+.texto-centro { text-align: center; }
+
+/* Ayuda debajo de un campo */
+.form-ayuda {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--tam-sm);
+  color: var(--texto-suave);
+}
+
+/* Lista de definición compacta (dt/dd) */
+.dl-lista {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  font-size: var(--tam-sm);
+  margin-bottom: 16px;
+}
+.dl-lista dt {
+  color: var(--texto-suave);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dl-lista dd { margin: 0; }
+
+/* Opción estilo tarjeta para radios / checkboxes */
+.opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  line-height: 1.4;
+}
+.opt:hover { border-color: var(--verde); background: var(--verde-claro); }
+.opt input  { margin-top: 3px; accent-color: var(--verde); flex-shrink: 0; }
+.opt.disabled { opacity: .5; cursor: not-allowed; }
+
+/* Enlace tipo breadcrumb ("← Volver") */
+.breadcrumb-link {
+  display: inline-block;
+  font-size: var(--tam-sm);
+  color: var(--texto-suave);
+  margin-bottom: 8px;
+  transition: color .15s;
+}
+.breadcrumb-link:hover { color: var(--verde); text-decoration: none; }
