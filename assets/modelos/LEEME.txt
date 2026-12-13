@@ -1,0 +1,38 @@
+RenuevaTI · Modelos de IA que corren en el navegador
+====================================================
+
+mobilenet-v2/  Red neuronal que reconoce el equipo en una foto (assets/js/vision.js).
+
+  Modelo:     MobileNet v2, ancho 1.0, entrada de 224 x 224 píxeles, entrenada con
+              ImageNet (ILSVRC 2012, 1.000 clases + 1 de fondo). Es el módulo de
+              TensorFlow Hub google/imagenet/mobilenet_v2_100_224/classification/2
+              convertido por Google a TensorFlow.js (graph model).
+  Artículo:   Sandler, Howard, Zhu, Zhmoginov y Chen, "MobileNetV2: Inverted Residuals
+              and Linear Bottlenecks", CVPR 2018.
+  Tamaño:     3.496.235 parámetros en float32 (13.984.940 bytes en 4 archivos) y un
+              grafo de 299 nodos (model.json).
+  Entrada:    colores entre 0 y 1; el grafo los lleva a [-1, 1] por dentro
+              (nodos hub_input/Mul = 2 y hub_input/Sub = 1).
+  Salida:     1.001 logits (MobilenetV2/Logits/output); la librería mobilenet descarta
+              el de fondo y aplica softmax.
+  Licencia:   Apache 2.0 (Google LLC).
+  Origen:     https://storage.googleapis.com/tfjs-models/savedmodel/mobilenet_v2_1.0_224/model.json
+              y sus 4 archivos group1-shard*of4, descargados el 22-11-2026.
+
+  SHA-256:
+    12e180771864a87473ae06988b8564d9fd077b11c1854030e90509917203cf6f  model.json
+    b837ab72b76b59e217750e0afed94b8f877fce7fff71b8d9cead71fc11612d8c  group1-shard1of4
+    4b9b02a59ecfea1a698a576f1400e876170ef78abe0e06b16195ebfe2983f6d5  group1-shard2of4
+    fab6533531d17b78ad67223c82d9a452263ccc4d309a20db91a5de3714aa6a00  group1-shard3of4
+    617fd3639ac5cfb94a971bef032fcdfa7690816d524117f54a9cc693d0b2c5f4  group1-shard4of4
+
+ocr/           Modelo de texto (red LSTM) que lee la serie o el IMEI en una foto (assets/js/serie.js).
+
+  Modelo:     Tesseract 4, inglés, versión entera de los modelos "best" (4.0.0_best_int).
+  Licencia:   Apache 2.0.
+  Origen:     https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz
+              (2.952.873 bytes), descargado el 23-11-2026 y verificado contra el hash publicado.
+  SHA-256:    45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91  eng.traineddata.gz
+
+Se sirven desde el mismo sitio (no desde un CDN): la foto se analiza sin internet
+y la política de seguridad (CSP) no necesita abrirse a otros dominios.

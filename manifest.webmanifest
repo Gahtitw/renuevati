@@ -1,0 +1,21 @@
+{
+  "name": "RenuevaTI",
+  "short_name": "RenuevaTI",
+  "description": "Entrega tus equipos en desuso, sigue su recorrido y recibe el certificado de borrado de tus datos.",
+  "lang": "es-CL",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8f6",
+  "theme_color": "#2f7252",
+  "icons": [
+    { "src": "assets/img/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Verificar un certificado", "short_name": "Verificar", "url": "verificar.php", "icons": [{ "src": "assets/img/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Mi cuenta", "short_name": "Mi cuenta", "url": "cuenta/ingresar.php", "icons": [{ "src": "assets/img/icono-192.png", "sizes": "192x192" }] }
+  ]
+}

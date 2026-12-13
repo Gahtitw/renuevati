@@ -1,140 +1,102 @@
 <?php
+// -- Aprobar o rechazar las empresas nuevas.
 /**
- * Aprobar o rechazar empresas pendientes de registro.
+ * A07 · Empresas (CU-36, RF-64).
+ * Aprobar o rechazar las empresas que confirmaron su correo, dentro del plazo
+ * de respuesta. El rechazo lleva un motivo que se envía por correo.
  */
-require_once __DIR__ . '/../config/bootstrap.php';
-verificar_rol([ROL_ADMINISTRADOR]);
+require __DIR__ . '/../app/nucleo/arranque.php';
 
-$errores = [];
+$actor = exigir_sesion('trabajador', ['administrador']);
+$plazo = (int) parametro('plazo_empresas_h', '72');
+$error = null;
+$error_id = 0;
 
-// --- POST: Aprobar o rechazar empresa ---
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    validar_csrf();
-
-    $uid    = (int)($_POST['usuario_id'] ?? 0);
-    $accion = $_POST['accion'] ?? '';
-
-    if (!in_array($accion, ['aprobar', 'rechazar'])) {
-        $errores[] = 'Acción no válida.';
+if (es_post()) {
+    csrf_verificar();
+    $id = (int) ($_POST['id'] ?? 0);
+    $aprobar = entrada('accion') === 'aprobar';
+    $error = empresa_decidir($id, $aprobar, entrada('motivo'), $actor);
+    if ($error === null) {
+        aviso('exito', $aprobar ? 'Empresa aprobada. Ya puede declarar equipos y le avisamos por correo.' : 'Empresa rechazada. Le enviamos el motivo por correo.');
+        redirigir('admin/empresas.php');
     }
-
-    if (empty($errores) && $uid) {
-        $nuevo_estado = $accion === 'aprobar' ? 'activo' : 'rechazado';
-        $pdo->prepare("UPDATE usuario SET estado = ? WHERE id = ? AND tipo = 'empresa'")
-            ->execute([$nuevo_estado, $uid]);
-
-        // Enviar correo (dev log)
-        $ue = $pdo->prepare("SELECT correo, nombres FROM usuario WHERE id = ?");
-        $ue->execute([$uid]);
-        $empresa = $ue->fetch();
-        if ($empresa) {
-            correo_dev($empresa['correo'],
-                $accion === 'aprobar' ? 'Tu cuenta de empresa fue aprobada' : 'Tu solicitud no fue aprobada',
-                $accion === 'aprobar'
-                    ? "Hola {$empresa['nombres']}, tu cuenta de empresa está activa. Ya puedes declarar equipos."
-                    : "Hola {$empresa['nombres']}, lamentablemente tu solicitud no fue aprobada. Contáctanos si tienes dudas."
-            );
-        }
-
-        registrar_actividad($pdo, 'trabajador', $_SESSION['trabajador_id'],
-            $accion . '_empresa', 'usuario', (string)$uid);
-        set_flash('exito', 'Empresa ' . ($accion === 'aprobar' ? 'aprobada' : 'rechazada') . ' correctamente.');
-        redirigir(BASE_URL . '/admin/empresas.php');
-    }
+    $error_id = $id;
 }
 
-// Pendientes
-$pendientes = $pdo->query("
-    SELECT u.id, u.nombres AS razon_social, u.correo, u.rut, u.telefono, u.creado_en
-      FROM usuario u
-     WHERE u.tipo = 'empresa' AND u.estado = 'pendiente'
-     ORDER BY u.creado_en ASC
-")->fetchAll();
+$pendientes = empresas_pendientes();
+$decididas = empresas_decididas();
 
-// Recientes
-$recientes = $pdo->query("
-    SELECT u.id, u.nombres AS razon_social, u.correo, u.estado, u.creado_en
-      FROM usuario u
-     WHERE u.tipo = 'empresa' AND u.estado IN ('activo','rechazado')
-     ORDER BY u.creado_en DESC
-     LIMIT 20
-")->fetchAll();
-
-$titulo = 'Empresas';
-require_once ROOT . '/includes/header.php';
+vista_interno_abrir(['titulo' => 'Empresas', 'activa' => 'empresas']);
 ?>
 
-<?php $flash = flash(); if ($flash): ?>
-  <div class="alerta alerta-<?= h($flash['tipo']) ?>">
-    <span class="alerta-icono">✓</span>
-    <span><?= h($flash['mensaje']) ?></span>
-  </div>
-<?php endif; ?>
-
-<div class="page-header">
+<div class="titulo-pagina">
   <h1>Empresas</h1>
-  <?php if (count($pendientes) > 0): ?>
-    <span class="badge badge-rojo"><?= count($pendientes) ?> pendiente<?= count($pendientes) > 1 ? 's' : '' ?></span>
-  <?php endif; ?>
 </div>
 
-<?php if (empty($pendientes)): ?>
-  <div class="card texto-centro" style="padding:40px;margin-bottom:24px">
-    <p class="texto-suave">No hay empresas esperando aprobación.</p>
-  </div>
-<?php else: ?>
-  <h2 style="margin-bottom:12px">Pendientes de aprobación</h2>
-  <div class="col" style="gap:12px;margin-bottom:32px">
-    <?php foreach ($pendientes as $e): ?>
-      <div class="card" style="border-left:4px solid var(--verde)">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
-          <div>
-            <div style="font-weight:600"><?= h($e['razon_social']) ?></div>
-            <div class="texto-sm texto-suave"><?= h($e['correo']) ?> · RUT <?= h($e['rut'] ?? '—') ?></div>
-            <div class="texto-sm texto-suave">Registrada el <?= h(date('d/m/Y', strtotime($e['creado_en']))) ?></div>
-          </div>
-          <div style="display:flex;gap:8px">
-            <form method="post" action="">
-              <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
-              <input type="hidden" name="usuario_id" value="<?= $e['id'] ?>">
-              <button type="submit" name="accion" value="aprobar" class="btn btn-verde btn-sm">Aprobar</button>
-            </form>
-            <form method="post" action="">
-              <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
-              <input type="hidden" name="usuario_id" value="<?= $e['id'] ?>">
-              <button type="submit" name="accion" value="rechazar" class="btn btn-borde btn-sm"
-                      onclick="return confirm('¿Rechazar esta empresa?')">Rechazar</button>
-            </form>
-          </div>
-        </div>
-      </div>
-    <?php endforeach; ?>
-  </div>
-<?php endif; ?>
+<?= vista_ayuda_interna('adm-empresas') ?>
 
-<?php if (!empty($recientes)): ?>
-  <h2 style="margin-bottom:12px">Historial</h2>
-  <div class="tabla-wrap">
-    <table>
-      <thead>
-        <tr><th>Razón social</th><th>Correo</th><th>Estado</th><th>Fecha</th></tr>
-      </thead>
+<?php if ($error): ?><?= vista_aviso('error', e($error)) ?><?php endif; ?>
+
+<section class="tarjeta" aria-labelledby="pendientes-titulo">
+  <h2 id="pendientes-titulo">Pendientes de revisión</h2>
+  <?php if (!$pendientes): ?>
+  <p class="tabla__vacia">No hay empresas esperando revisión.</p>
+  <?php else: ?>
+  <div class="tabla-caja">
+    <table class="tabla tabla--fichas">
+      <thead><tr><th scope="col">Razón social</th><th scope="col">RUT</th><th scope="col">Contacto</th><th scope="col">Confirmó su correo</th><th scope="col">Esperando</th><th scope="col">Decisión</th></tr></thead>
       <tbody>
-        <?php foreach ($recientes as $e): ?>
-          <tr>
-            <td><?= h($e['razon_social']) ?></td>
-            <td class="texto-sm"><?= h($e['correo']) ?></td>
-            <td>
-              <span class="badge <?= $e['estado'] === 'activo' ? 'badge-verde' : '' ?>">
-                <?= $e['estado'] === 'activo' ? 'Aprobada' : 'Rechazada' ?>
-              </span>
-            </td>
-            <td class="texto-sm texto-suave"><?= h(date('d/m/Y', strtotime($e['creado_en']))) ?></td>
-          </tr>
+        <?php foreach ($pendientes as $p): $horas = (int) $p['horas']; ?>
+        <tr>
+          <td class="tabla__principal"><?= e($p['razon_social']) ?><small><?= e($p['direccion_retiro']) ?></small></td>
+          <td data-etiqueta="RUT"><span class="codigo"><?= e(rut_formatear($p['rut'])) ?></span></td>
+          <td data-etiqueta="Contacto"><?= e($p['contacto']) ?><br><small><?= e($p['correo']) ?></small></td>
+          <td data-etiqueta="Confirmó su correo"><?= e(fecha_hora_cl($p['correo_confirmado_en'] ?? $p['creado_en'])) ?></td>
+          <td><span class="estado estado--<?= $horas >= $plazo ? 'error' : 'alerta' ?>"><?= $horas ?> h<?= $horas >= $plazo ? ' · fuera de plazo' : '' ?></span></td>
+          <td>
+            <form class="acciones" method="post" action="<?= e(url('admin/empresas.php')) ?>">
+              <?= csrf_campo() ?>
+              <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+              <label class="solo-lectores" for="motivo-<?= (int) $p['id'] ?>">Motivo del rechazo de <?= e($p['razon_social']) ?></label>
+              <input class="campo-chico" type="text" id="motivo-<?= (int) $p['id'] ?>" name="motivo" maxlength="255" placeholder="Motivo si rechazas"
+                     value="<?= $error_id === (int) $p['id'] ? e(entrada('motivo')) : '' ?>">
+              <button class="boton boton--chico" type="submit" name="accion" value="aprobar">Aprobar</button>
+              <button class="boton boton--secundario boton--chico" type="submit" name="accion" value="rechazar">Rechazar</button>
+            </form>
+          </td>
+        </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
   </div>
-<?php endif; ?>
+  <?php endif; ?>
+  <p class="nota-chica">Revisa el RUT fuera del sistema (por ejemplo, en el sitio del SII). Plazo de respuesta: <?= $plazo ?> horas. Solo aparecen las empresas que ya confirmaron su correo. El motivo del rechazo se envía a la empresa.</p>
+</section>
 
-<?php require_once ROOT . '/includes/footer.php'; ?>
+<section class="tarjeta" aria-labelledby="decididas-titulo">
+  <h2 id="decididas-titulo">Empresas revisadas</h2>
+  <?php if (!$decididas): ?>
+  <p class="tabla__vacia">Todavía no hay empresas aprobadas ni rechazadas.</p>
+  <?php else: ?>
+  <div class="tabla-caja">
+    <table class="tabla tabla--densa tabla--fichas">
+      <thead><tr><th scope="col">Razón social</th><th scope="col">RUT</th><th scope="col">Estado</th><th scope="col">Equipos recibidos</th><th scope="col">Aparece en la web</th></tr></thead>
+      <tbody>
+        <?php foreach ($decididas as $d): ?>
+        <tr>
+          <td class="tabla__principal"><?= e($d['razon_social']) ?><small><?= e($d['correo']) ?></small></td>
+          <td data-etiqueta="RUT"><span class="codigo"><?= e(rut_formatear($d['rut'])) ?></span></td>
+          <td><?= $d['estado'] === 'activa' ? '<span class="estado estado--ok">Aprobada</span>' : '<span class="estado estado--error">Rechazada</span>' ?>
+            <?php if ($d['motivo_rechazo']): ?><br><small><?= e($d['motivo_rechazo']) ?></small><?php endif; ?></td>
+          <td data-etiqueta="Equipos recibidos"><?= (int) $d['equipos'] ?></td>
+          <td data-etiqueta="Aparece en la web"><?= $d['aparece_en_lista'] ? 'Sí' : 'No' ?></td>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php endif; ?>
+</section>
+
+<?php vista_interno_cerrar();

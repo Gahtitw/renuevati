@@ -1,0 +1,27 @@
+# Carpeta de imágenes subidas por el administrador (noticias y recompensas).
+# Se sirve por la web, así que aquí NUNCA debe ejecutarse un programa:
+# aunque alguien lograra subir un archivo .php, el servidor no lo correría.
+
+Options -Indexes -ExecCGI
+
+<IfModule php_module>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+
+# Solo se entregan imágenes; cualquier otro tipo de archivo se rechaza.
+<FilesMatch "(?i)\.(php\d?|phtml|phar|pl|py|cgi|sh|bat|exe|html?|js|svg)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "(?i)^(?!.*\.(jpg|png|webp)$).*$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

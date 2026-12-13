@@ -1,0 +1,6 @@
+# Lector de texto en el navegador (assets/js/serie.js): no cambia sin cambiar de carpeta.
+<IfModule mod_headers.c>
+    <FilesMatch "\.js$">
+        Header set Cache-Control "public, max-age=2592000, immutable"
+    </FilesMatch>
+</IfModule>

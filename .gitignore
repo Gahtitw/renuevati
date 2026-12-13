@@ -1,9 +1,32 @@
-config/.env.php
-vendor/
-*.log
-*.swp
+# Configuración propia de cada instalación (tiene claves)
+app/config/config.local.php
+
+# Archivos que genera el sistema al funcionar
+storage/correos/*
+storage/logs/*
+storage/certificados/*
+storage/fotos/*
+storage/respaldos/*
+storage/voz/*
+!storage/**/.gitkeep
+
+# Voz natural del bot: Piper y el modelo pesan unos 70 MB; se descargan de sus sitios (ver app/voz/LEEME.txt).
+# Sin ellos el bot lee con las voces del navegador.
+app/voz/piper/
+app/voz/voces/*.onnx
+
+# Sistema operativo y editores
 .DS_Store
 Thumbs.db
-uploads/
-correos_dev.log
-storage/certificados/*.pdf
+*.swp
+.vscode/
+.idea/
+
+# Cuentas de prueba locales
+database/cuentas_demo.md
+
+# Clave privada con la que se firman los certificados (nunca se sube)
+storage/claves/*
+
+# Apuntes para corregir el informe (no son parte del proyecto)
+documentacion/CORRECCIONES_INFORME.*

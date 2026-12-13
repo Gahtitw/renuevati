@@ -1,0 +1,18 @@
+{
+    "herramienta": "renuevati-diagnostico",
+    "version": "1.0",
+    "fecha": "2026-11-15T10:42:07",
+    "fabricante": "HP",
+    "modelo": "HP Pavilion Laptop 14-ce3xxx",
+    "serie": "5CD1234XYZ",
+    "procesador": "Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz",
+    "ram_gb": 8,
+    "discos": [
+        {
+            "modelo": "KINGSTON SA400S37240G",
+            "tipo": "SSD",
+            "capacidad_gb": 224
+        }
+    ],
+    "sistema": "Microsoft Windows 10 Home 10.0.19045"
+}

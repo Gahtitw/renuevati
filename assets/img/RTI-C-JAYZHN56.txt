@@ -1,0 +1,13 @@
+RenuevaTI - Certificado de borrado de datos (NIST SP 800-88)
+formato: 1
+codigo: RTI-C-JAYZHN56
+equipo: 265
+categoria: Computador
+marca_modelo: Notebook de juan
+serie_hmac: sin serie
+metodo: limpiar
+tecnica: Restablecimiento de fábrica
+herramienta: USB
+tecnico: 3
+borrado_en: 2026-11-16 19:18:16
+emitido_en: 2026-11-16 19:18:16

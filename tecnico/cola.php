@@ -1,161 +1,68 @@
 <?php
+// -- Cola de trabajo del técnico: los equipos que esperan, primero los más antiguos.
 /**
- * Cola de trabajo del técnico — TE01
- * Lista todos los equipos que el técnico puede procesar, con filtro por etapa.
+ * TE01 · Cola de trabajo (CU-26, RF-49).
+ * Cola compartida por todos los técnicos, con filtros por siguiente paso.
  */
-require_once __DIR__ . '/../config/bootstrap.php';
-verificar_rol([ROL_TECNICO]);
+require __DIR__ . '/../app/nucleo/arranque.php';
 
-$filtro = $_GET['filtro'] ?? 'todos';
+$actor = exigir_sesion('trabajador', ['tecnico']);
 
-// Mapeo de filtros a estados
-$estados_por_filtro = [
-    'diagnosticar'  => ['por_diagnosticar'],
-    'borrar'        => ['por_borrar'],
-    'destino'       => ['por_definir_destino'],
-    'aprobacion'    => ['esperando_aprobacion'],
-    'salida'        => ['con_destino'],
-    'todos'         => ['por_diagnosticar', 'por_borrar', 'por_definir_destino',
-                        'esperando_aprobacion', 'con_destino'],
-];
+const COLA_POR_PAGINA = 15;
 
-$estados = $estados_por_filtro[$filtro] ?? $estados_por_filtro['todos'];
-$placeholders = implode(',', array_fill(0, count($estados), '?'));
-
-$equipos = $pdo->prepare("
-    SELECT e.id, e.estado, e.marca_modelo, e.cuenta_bloqueada,
-           cat.nombre AS categoria,
-           s.codigo AS sticker,
-           ent.codigo AS entrega,
-           h.creado_en AS en_estado_desde,
-           t_tec.nombre AS tecnico_asignado
-      FROM equipo e
-      JOIN categoria cat ON cat.id = e.categoria_id
-      JOIN entrega ent ON ent.id = e.entrega_id
-      JOIN sticker s ON s.id = e.sticker_id
-      LEFT JOIN historial_estado h
-             ON h.equipo_id = e.id
-            AND h.estado_nuevo = e.estado
-            AND h.id = (SELECT MAX(id) FROM historial_estado h2
-                         WHERE h2.equipo_id = e.id AND h2.estado_nuevo = e.estado)
-      LEFT JOIN trabajador t_tec ON t_tec.id = e.tecnico_id
-     WHERE e.estado IN ($placeholders)
-     ORDER BY h.creado_en ASC
-");
-$equipos->execute($estados);
-$lista = $equipos->fetchAll();
-
-// Contadores por etapa para los tabs
-$contadores = $pdo->query("
-    SELECT estado, COUNT(*) AS n
-      FROM equipo
-     WHERE estado IN ('por_diagnosticar','por_borrar','por_definir_destino',
-                      'esperando_aprobacion','con_destino')
-     GROUP BY estado
-")->fetchAll(PDO::FETCH_KEY_PAIR);
-
-$total = array_sum($contadores);
-
-// Texto del siguiente paso según estado
 $pasos = [
-    'por_diagnosticar'    => 'Diagnosticar',
-    'por_borrar'          => 'Borrar',
-    'por_definir_destino' => 'Definir destino',
-    'esperando_aprobacion'=> 'Esperando aprobación',
-    'con_destino'         => 'Marcar salida',
+    'por_diagnosticar' => 'Diagnosticar', 'por_borrar' => 'Borrar', 'por_definir_destino' => 'Definir destino',
+    'esperando_aprobacion' => 'Esperando aprobación', 'con_destino' => 'Marcar salida',
 ];
+$filtro = isset($pasos[$_GET['paso'] ?? '']) ? $_GET['paso'] : '';
+$totales = cola_totales();
+$equipos = cola_tecnico($filtro);
+$paginas = max(1, (int) ceil(count($equipos) / COLA_POR_PAGINA));
+$pagina = max(1, min($paginas, (int) ($_GET['pagina'] ?? 1)));
+$equipos = array_slice($equipos, ($pagina - 1) * COLA_POR_PAGINA, COLA_POR_PAGINA);
 
-$titulo = 'Cola de trabajo';
-require_once ROOT . '/includes/header.php';
+vista_interno_abrir(['titulo' => 'Cola de trabajo', 'activa' => 'cola']);
 ?>
 
-<?php $flash = flash(); if ($flash): ?>
-  <div class="alerta alerta-<?= h($flash['tipo']) ?>">
-    <span class="alerta-icono"><?= $flash['tipo'] === 'exito' ? '✓' : '⚠' ?></span>
-    <span><?= h($flash['mensaje']) ?></span>
-  </div>
-<?php endif; ?>
-
-<div class="page-header">
+<div class="titulo-pagina">
   <h1>Cola de trabajo</h1>
-  <p class="texto-suave texto-sm">Cola compartida por todos los técnicos.</p>
+  <p>Primero los que esperan hace más tiempo.</p>
 </div>
 
-<!-- Filtros / tabs -->
-<div class="pill-grupo" role="tablist" style="flex-wrap:wrap;margin-bottom:16px">
-  <?php
-  $tabs = [
-    ['filtro' => 'todos',         'label' => 'Todos',              'n' => $total],
-    ['filtro' => 'diagnosticar',  'label' => 'Diagnosticar',       'n' => $contadores['por_diagnosticar'] ?? 0],
-    ['filtro' => 'borrar',        'label' => 'Borrar',             'n' => $contadores['por_borrar'] ?? 0],
-    ['filtro' => 'destino',       'label' => 'Definir destino',    'n' => $contadores['por_definir_destino'] ?? 0],
-    ['filtro' => 'aprobacion',    'label' => 'Esperando aprobación','n' => $contadores['esperando_aprobacion'] ?? 0],
-    ['filtro' => 'salida',        'label' => 'Marcar salida',      'n' => $contadores['con_destino'] ?? 0],
-  ];
-  foreach ($tabs as $tab):
-    $activo = $filtro === $tab['filtro'];
-  ?>
-    <a href="?filtro=<?= $tab['filtro'] ?>"
-       class="pill <?= $activo ? 'pill-activo' : '' ?>"
-       style="text-decoration:none">
-      <?= h($tab['label']) ?>
-      <?php if ($tab['n'] > 0): ?>
-        <span class="badge <?= $activo ? '' : 'badge-verde' ?>" style="margin-left:4px"><?= $tab['n'] ?></span>
-      <?php endif; ?>
-    </a>
+<?= vista_ayuda_interna('tec-cola') ?>
+
+<nav class="filtros" aria-label="Filtrar por siguiente paso">
+  <a href="<?= e(url('tecnico/cola.php')) ?>"<?= $filtro === '' ? ' aria-current="true"' : '' ?>>Todos <span><?= array_sum($totales) ?></span></a>
+  <?php foreach ($pasos as $estado => $texto): if (!$totales[$estado] && $filtro !== $estado) { continue; } ?>
+  <a href="<?= e(url('tecnico/cola.php?paso=' . $estado)) ?>"<?= $filtro === $estado ? ' aria-current="true"' : '' ?>><?= e($texto) ?> <span><?= (int) $totales[$estado] ?></span></a>
   <?php endforeach; ?>
-</div>
+</nav>
 
-<?php if (empty($lista)): ?>
-  <div class="card texto-centro" style="padding:48px">
-    <p style="font-size:2rem;margin-bottom:12px">✓</p>
-    <p class="texto-suave">No hay equipos en esta etapa en este momento.</p>
+<section class="tarjeta" aria-label="Equipos en la cola">
+  <?php if (!$equipos): ?>
+  <div class="vacio">
+    <p><?= $filtro === '' ? 'No hay equipos en la cola. Aparecerán aquí cuando el operario los clasifique.' : 'No hay equipos en este paso.' ?></p>
+    <?php if ($filtro !== ''): ?><a class="boton boton--secundario" href="<?= e(url('tecnico/cola.php')) ?>">Ver toda la cola</a><?php endif; ?>
   </div>
-<?php else: ?>
-  <div class="tabla-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Sticker</th>
-          <th>Equipo</th>
-          <th>Categoría</th>
-          <th>Siguiente paso</th>
-          <th>En cola desde</th>
-          <th></th>
-        </tr>
-      </thead>
+  <?php else: ?>
+  <div class="tabla-caja">
+    <table class="tabla tabla--fichas">
+      <thead><tr><th scope="col">Equipo</th><th scope="col">Sticker</th><th scope="col">Siguiente paso</th><th scope="col">En cola desde</th><th scope="col"><span class="solo-lectores">Abrir</span></th></tr></thead>
       <tbody>
-        <?php foreach ($lista as $eq): ?>
-          <tr>
-            <td><code class="texto-sm"><?= h($eq['sticker']) ?></code></td>
-            <td>
-              <?= h($eq['marca_modelo'] ?: '—') ?>
-              <?php if ($eq['cuenta_bloqueada']): ?>
-                <span class="badge badge-rojo" style="margin-left:4px">Cuenta bloqueada</span>
-              <?php endif; ?>
-            </td>
-            <td class="texto-sm"><?= h($eq['categoria']) ?></td>
-            <td>
-              <span class="badge <?= $eq['estado'] === 'esperando_aprobacion' ? 'badge-naranja' : 'badge-verde' ?>">
-                <?= h($pasos[$eq['estado']] ?? $eq['estado']) ?>
-              </span>
-            </td>
-            <td class="texto-sm texto-suave">
-              <?= $eq['en_estado_desde']
-                ? h(date('d/m H:i', strtotime($eq['en_estado_desde'])))
-                : '—' ?>
-            </td>
-            <td>
-              <a href="<?= BASE_URL ?>/tecnico/ficha.php?equipo=<?= $eq['id'] ?>"
-                 class="btn btn-verde btn-sm">
-                <?= $eq['estado'] === 'esperando_aprobacion' ? 'Ver' : 'Abrir' ?>
-              </a>
-            </td>
-          </tr>
+        <?php foreach ($equipos as $q): $espera = $q['estado'] === 'esperando_aprobacion'; ?>
+        <tr>
+          <td class="tabla__principal"><?= e(equipo_nombre($q)) ?><small><?= e($q['categoria']) ?></small></td>
+          <td data-etiqueta="Sticker"><span class="codigo"><?= e($q['sticker'] ?? 'Sin sticker') ?></span></td>
+          <td data-etiqueta="Siguiente paso"><span class="estado estado--<?= $espera ? 'alerta' : ($q['estado'] === 'con_destino' ? 'ok' : 'proceso') ?>"><?= e(cola_siguiente_paso($q)) ?></span></td>
+          <td data-etiqueta="En cola desde"><?= e(fecha_hora_cl($q['desde'])) ?></td>
+          <td class="tabla__acciones"><a class="boton <?= $espera ? 'boton--secundario ' : '' ?>boton--chico" href="<?= e(url('tecnico/equipo.php?id=' . (int) $q['id'])) ?>"><?= $espera ? 'Ver' : 'Abrir' ?><span class="solo-lectores"> <?= e(equipo_nombre($q)) ?></span></a></td>
+        </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
   </div>
-<?php endif; ?>
+  <?= vista_paginas($pagina, $paginas, url('tecnico/cola.php?' . ($filtro ? 'paso=' . $filtro . '&' : '') . 'pagina='), 'Páginas de la cola') ?>
+  <?php endif; ?>
+</section>
 
-<?php require_once ROOT . '/includes/footer.php'; ?>
+<?php vista_interno_cerrar();

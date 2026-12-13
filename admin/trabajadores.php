@@ -1,192 +1,137 @@
 <?php
+// -- Crear y administrar las cuentas de los trabajadores.
 /**
- * Gestión de trabajadores — admin
- * Crear y listar operarios, técnicos, supervisores y administradores.
+ * A02 · Trabajadores (CU-35, RF-63).
+ * Crear (recibe un enlace para fijar su contraseña), editar, activar y
+ * desactivar. Los trabajadores no se eliminan.
  */
-require_once __DIR__ . '/../config/bootstrap.php';
-verificar_rol([ROL_ADMINISTRADOR]);
+require __DIR__ . '/../app/nucleo/arranque.php';
 
+$actor = exigir_sesion('trabajador', ['administrador']);
 $errores = [];
+$v = ['nombre' => '', 'correo' => '', 'rol' => ''];
+$editar_id = (int) ($_GET['editar'] ?? 0);
 
-// --- POST: Crear trabajador ---
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'crear') {
-    validar_csrf();
+if (es_post()) {
+    csrf_verificar();
+    $accion = entrada('accion');
+    $id = (int) ($_POST['id'] ?? 0);
 
-    $nombre   = trim($_POST['nombre'] ?? '');
-    $correo   = strtolower(trim($_POST['correo'] ?? ''));
-    $rol      = $_POST['rol'] ?? '';
-    $password = $_POST['password'] ?? '';
+    if ($accion === 'crear' || $accion === 'editar') {
+        $v = ['nombre' => mb_substr(entrada('nombre'), 0, 200), 'correo' => mb_substr(entrada('correo'), 0, 120), 'rol' => entrada('rol')];
+        $errores = trabajador_guardar($accion === 'editar' ? $id : null, $v, $actor);
+        if (!$errores) {
+            aviso('exito', $accion === 'crear'
+                ? 'Creaste a ' . $v['nombre'] . '. Le enviamos un correo para que fije su contraseña.'
+                : 'Guardaste los cambios de ' . $v['nombre'] . '.');
+            redirigir('admin/trabajadores.php');
+        }
+        $editar_id = $accion === 'editar' ? $id : 0;
+    } elseif ($accion === 'activar' || $accion === 'desactivar') {
+        $error = trabajador_cambiar_activo($id, $accion === 'activar', $actor);
+        aviso($error ? 'error' : 'exito', $error ?? ($accion === 'activar' ? 'Trabajador activado.' : 'Trabajador desactivado: ya no puede ingresar.'));
+        redirigir('admin/trabajadores.php');
+    } elseif ($accion === 'reenviar') {
+        $t = bd_fila('SELECT * FROM trabajador WHERE id = ? AND activo = 1', [$id]);
+        if ($t) {
+            trabajador_enviar_enlace($t);
+            aviso('exito', 'Enviamos a ' . $t['correo'] . ' un enlace nuevo para fijar su contraseña.');
+        }
+        redirigir('admin/trabajadores.php');
+    }
+}
 
-    $roles_validos = ['operario', 'tecnico', 'supervisor', 'administrador'];
-    if (!$nombre)                                   $errores[] = 'El nombre es obligatorio.';
-    if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) $errores[] = 'Correo inválido.';
-    if (!in_array($rol, $roles_validos))             $errores[] = 'Rol no válido.';
-    if (strlen($password) < 8)                       $errores[] = 'La contraseña debe tener al menos 8 caracteres.';
-
-    if (empty($errores)) {
-        // Verificar correo único
-        $dup = $pdo->prepare("SELECT id FROM trabajador WHERE correo = ?");
-        $dup->execute([$correo]);
-        if ($dup->fetchColumn()) {
-            $errores[] = 'Ya existe un trabajador con ese correo.';
+$trabajadores = trabajadores_todos();
+$editando = null;
+foreach ($trabajadores as $t) {
+    if ((int) $t['id'] === $editar_id) {
+        $editando = $t;
+        if (!$errores) {
+            $v = ['nombre' => $t['nombre'], 'correo' => $t['correo'], 'rol' => $t['rol']];
         }
     }
-
-    if (empty($errores)) {
-        $hash = password_hash($password, PASSWORD_ARGON2ID);
-        $pdo->prepare("
-            INSERT INTO trabajador (nombre, correo, password_hash, rol, activo)
-            VALUES (?, ?, ?, ?, 1)
-        ")->execute([$nombre, $correo, $hash, $rol]);
-
-        registrar_actividad($pdo, 'trabajador', $_SESSION['trabajador_id'],
-            'crear_trabajador', 'trabajador', null, null, $nombre . ' (' . $rol . ')');
-        set_flash('exito', 'Trabajador "' . $nombre . '" creado correctamente.');
-        redirigir(BASE_URL . '/admin/trabajadores.php');
-    }
 }
 
-// --- POST: Desactivar/activar trabajador ---
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'toggle') {
-    validar_csrf();
-    $tid = (int)($_POST['trabajador_id'] ?? 0);
-    if ($tid && $tid !== (int)$_SESSION['trabajador_id']) {
-        $actual = $pdo->prepare("SELECT activo FROM trabajador WHERE id = ?");
-        $actual->execute([$tid]);
-        $activo = (bool)$actual->fetchColumn();
-        $pdo->prepare("UPDATE trabajador SET activo = ? WHERE id = ?")
-            ->execute([(int)!$activo, $tid]);
-        set_flash('exito', 'Trabajador ' . ($activo ? 'desactivado' : 'activado') . '.');
-    }
-    redirigir(BASE_URL . '/admin/trabajadores.php');
-}
-
-// Listar trabajadores
-$trabajadores = $pdo->query("
-    SELECT id, nombre, correo, rol, activo, creado_en
-      FROM trabajador
-     ORDER BY rol, nombre
-")->fetchAll();
-
-$roles_etiquetas = [
-    'operario'      => 'Operario',
-    'tecnico'       => 'Técnico',
-    'supervisor'    => 'Supervisor',
-    'administrador' => 'Administrador',
-];
-
-$titulo = 'Trabajadores';
-require_once ROOT . '/includes/header.php';
+vista_interno_abrir(['titulo' => 'Trabajadores', 'activa' => 'trabajadores']);
 ?>
 
-<?php $flash = flash(); if ($flash): ?>
-  <div class="alerta alerta-<?= h($flash['tipo']) ?>">
-    <span class="alerta-icono"><?= $flash['tipo'] === 'exito' ? '✓' : '⚠' ?></span>
-    <span><?= h($flash['mensaje']) ?></span>
-  </div>
-<?php endif; ?>
-
-<?php if (!empty($errores)): ?>
-  <div class="alerta alerta-error">
-    <span class="alerta-icono">✕</span>
-    <div><?php foreach ($errores as $e) echo h($e) . '<br>'; ?></div>
-  </div>
-<?php endif; ?>
-
-<div class="page-header">
+<div class="titulo-pagina">
   <h1>Trabajadores</h1>
 </div>
 
-<div class="grid-2" style="gap:24px;align-items:start">
+<?= vista_ayuda_interna('adm-trabajadores') ?>
 
-  <!-- Formulario nuevo trabajador -->
-  <div class="card">
-    <h2 style="margin-bottom:16px">Nuevo trabajador</h2>
-    <form method="post" action="">
-      <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
-      <input type="hidden" name="accion" value="crear">
-
-      <div class="form-grupo">
-        <label for="nombre">Nombre completo</label>
-        <input type="text" id="nombre" name="nombre" class="campo" required
-               value="<?= h($_POST['nombre'] ?? '') ?>">
-      </div>
-      <div class="form-grupo">
-        <label for="correo">Correo</label>
-        <input type="email" id="correo" name="correo" class="campo" required
-               value="<?= h($_POST['correo'] ?? '') ?>">
-      </div>
-      <div class="form-grupo">
-        <label for="rol">Rol</label>
-        <select id="rol" name="rol" class="campo-select" required>
-          <option value="">— Seleccionar —</option>
-          <?php foreach ($roles_etiquetas as $rv => $rl): ?>
-            <option value="<?= $rv ?>" <?= (($_POST['rol'] ?? '') === $rv) ? 'selected' : '' ?>>
-              <?= $rl ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-      <div class="form-grupo">
-        <label for="password">Contraseña <span class="form-ayuda">(mínimo 8 caracteres)</span></label>
-        <input type="password" id="password" name="password" class="campo" required minlength="8"
-               autocomplete="new-password">
-      </div>
-      <button type="submit" class="btn btn-verde">Crear trabajador</button>
-    </form>
-  </div>
-
-  <!-- Lista de trabajadores -->
-  <div>
-    <div class="tabla-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Correo</th>
-            <th>Rol</th>
-            <th>Estado</th>
-            <th></th>
-          </tr>
-        </thead>
+<div class="dos-columnas dos-columnas--lado">
+  <section class="tarjeta" aria-label="Lista de trabajadores">
+    <div class="tabla-caja">
+      <table class="tabla tabla--densa tabla--fichas">
+        <thead><tr><th scope="col">Nombre</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col"><span class="solo-lectores">Acciones</span></th></tr></thead>
         <tbody>
-          <?php if (empty($trabajadores)): ?>
-            <tr><td colspan="5" class="texto-centro texto-suave">Sin trabajadores.</td></tr>
-          <?php endif; ?>
           <?php foreach ($trabajadores as $t): ?>
-            <tr>
-              <td><?= h($t['nombre']) ?></td>
-              <td class="texto-sm"><?= h($t['correo']) ?></td>
-              <td>
-                <span class="badge badge-verde"><?= h($roles_etiquetas[$t['rol']] ?? $t['rol']) ?></span>
-              </td>
-              <td>
-                <span class="badge <?= $t['activo'] ? 'badge-verde' : '' ?>">
-                  <?= $t['activo'] ? 'Activo' : 'Inactivo' ?>
-                </span>
-              </td>
-              <td>
-                <?php if ((int)$t['id'] !== (int)$_SESSION['trabajador_id']): ?>
-                  <form method="post" action="" style="display:inline">
-                    <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
-                    <input type="hidden" name="accion" value="toggle">
-                    <input type="hidden" name="trabajador_id" value="<?= $t['id'] ?>">
-                    <button type="submit" class="btn btn-borde btn-sm"
-                            onclick="return confirm('¿<?= $t['activo'] ? 'Desactivar' : 'Activar' ?> este trabajador?')">
-                      <?= $t['activo'] ? 'Desactivar' : 'Activar' ?>
-                    </button>
-                  </form>
-                <?php else: ?>
-                  <span class="texto-suave texto-sm">(tú)</span>
-                <?php endif; ?>
-              </td>
-            </tr>
+          <tr>
+            <td class="tabla__principal"><?= e($t['nombre']) ?><small><?= e($t['correo']) ?></small></td>
+            <td data-etiqueta="Rol"><?= e(ROLES_INTERNOS[$t['rol']] ?? $t['rol']) ?></td>
+            <td>
+              <?php if (!$t['activo']): ?><span class="estado">Inactivo</span>
+              <?php elseif (!$t['tiene_clave']): ?><span class="estado estado--alerta">Sin contraseña</span>
+              <?php else: ?><span class="estado estado--ok">Activo</span><?php endif; ?>
+            </td>
+            <td>
+              <div class="acciones">
+                <a class="boton boton--secundario boton--chico" href="<?= e(url('admin/trabajadores.php?editar=' . (int) $t['id'])) ?>">Editar<span class="solo-lectores"> a <?= e($t['nombre']) ?></span></a>
+                <form method="post" action="<?= e(url('admin/trabajadores.php')) ?>">
+                  <?= csrf_campo() ?>
+                  <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
+                  <?php if ($t['activo'] && !$t['tiene_clave']): ?>
+                  <button class="boton boton--secundario boton--chico" type="submit" name="accion" value="reenviar">Reenviar enlace</button>
+                  <?php endif; ?>
+                  <?php if ((int) $t['id'] !== (int) $actor['id']): ?>
+                  <button class="boton boton--secundario boton--chico" type="submit" name="accion" value="<?= $t['activo'] ? 'desactivar' : 'activar' ?>"><?= $t['activo'] ? 'Desactivar' : 'Activar' ?><span class="solo-lectores"> a <?= e($t['nombre']) ?></span></button>
+                  <?php endif; ?>
+                </form>
+              </div>
+            </td>
+          </tr>
           <?php endforeach; ?>
         </tbody>
       </table>
     </div>
-  </div>
+  </section>
 
+  <section class="tarjeta" aria-labelledby="formulario-titulo">
+    <h2 id="formulario-titulo"><?= $editando ? 'Editar trabajador' : 'Nuevo trabajador' ?></h2>
+    <form class="formulario" method="post" action="<?= e(url('admin/trabajadores.php' . ($editando ? '?editar=' . (int) $editando['id'] : ''))) ?>" novalidate>
+      <?= csrf_campo() ?>
+      <input type="hidden" name="accion" value="<?= $editando ? 'editar' : 'crear' ?>">
+      <?php if ($editando): ?><input type="hidden" name="id" value="<?= (int) $editando['id'] ?>"><?php endif; ?>
+      <?= vista_campo(['nombre' => 'nombre', 'etiqueta' => 'Nombre y apellido', 'valor' => $v['nombre'], 'error' => $errores['nombre'] ?? null,
+          'atributos' => ['maxlength' => 120, 'autocomplete' => 'off']]) ?>
+      <?php if ($editando): ?>
+      <p><strong>Correo:</strong> <?= e($editando['correo']) ?>. El correo no se cambia: si hace falta, desactiva esta cuenta y crea otra.</p>
+      <?php else: ?>
+      <?= vista_campo(['nombre' => 'correo', 'etiqueta' => 'Correo de trabajo', 'tipo' => 'email', 'valor' => $v['correo'], 'error' => $errores['correo'] ?? null,
+          'atributos' => ['maxlength' => 120, 'autocomplete' => 'off', 'placeholder' => 'nombre@renuevati.cl']]) ?>
+      <?php endif; ?>
+      <div class="campo<?= isset($errores['rol']) ? ' campo--error' : '' ?>">
+        <label for="campo-rol">Rol</label>
+        <select id="campo-rol" name="rol" required>
+          <option value="">Elige un rol</option>
+          <?php foreach (ROLES_INTERNOS as $clave => $texto): ?>
+          <option value="<?= e($clave) ?>"<?= $v['rol'] === $clave ? ' selected' : '' ?>><?= e($texto) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <?php if (isset($errores['rol'])): ?><p class="campo__error"><?= icono('exclamation-circle-fill') ?> <?= e($errores['rol']) ?></p><?php endif; ?>
+      </div>
+      <div class="fila-botones">
+        <button class="boton" type="submit"><?= $editando ? 'Guardar cambios' : 'Crear trabajador' ?></button>
+        <?php if ($editando): ?><a class="boton boton--secundario" href="<?= e(url('admin/trabajadores.php')) ?>">Cancelar</a><?php endif; ?>
+      </div>
+    </form>
+    <?php if (!$editando): ?>
+    <p class="nota-chica">Recibirá un correo para fijar su contraseña (el enlace vence en <?= (int) config('seguridad.confirmar_horas') ?> horas). Los trabajadores se desactivan, no se eliminan.</p>
+    <?= vista_nota_correo() ?>
+    <?php endif; ?>
+  </section>
 </div>
 
-<?php require_once ROOT . '/includes/footer.php'; ?>
+<?php vista_interno_cerrar();

@@ -1,0 +1,11 @@
+# Modelos de IA que corren en el navegador (assets/js/vision.js).
+# Sus archivos no cambian (una versión nueva va en otra carpeta), así que el
+# navegador los guarda 30 días y no vuelve a bajar los 13 MB en cada visita.
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=2592000, immutable"
+</IfModule>
+
+# Los pesos de la red van en archivos binarios sin extensión.
+<FilesMatch "^group\d+-shard\d+of\d+$">
+    ForceType application/octet-stream
+</FilesMatch>

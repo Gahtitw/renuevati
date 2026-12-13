@@ -1,0 +1,45 @@
+# RenuevaTI · reglas de Apache para toda la carpeta
+
+Options -Indexes
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+
+# Si alguien pide una carpeta protegida, Apache responde con este texto.
+ErrorDocument 403 "No disponible."
+
+# Archivos que nunca se sirven por la web (documentación, SQL, registros).
+<FilesMatch "\.(md|sql|log|ini|puml|bpmn|lock|bak)$">
+    Require all denied
+</FilesMatch>
+
+# Las guías (documentacion/) se abren con doble clic desde la carpeta: su propio .htaccess las cierra a la web.
+
+# Carpetas y archivos ocultos (.git, .gitignore, .claude).
+<IfModule mod_alias.c>
+    RedirectMatch 404 "(^|/)\.(?!well-known)"
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Todo lo que no exista se muestra con la página de error del sitio.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ error.php [L]
+</IfModule>
+
+# Los archivos estáticos pueden guardarse en el navegador por un día.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|png|jpg|jpeg|webp|svg|ico)$">
+        Header set Cache-Control "public, max-age=86400"
+    </FilesMatch>
+</IfModule>
+
+# App instalable: tipo del manifiesto, y el service worker siempre se revisa
+# (va después de la regla de archivos estáticos para reemplazar su caché de un día).
+AddType application/manifest+json .webmanifest
+<IfModule mod_headers.c>
+    <Files "sw.js">
+        Header set Cache-Control "no-cache"
+    </Files>
+</IfModule>

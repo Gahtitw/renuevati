@@ -1,193 +1,120 @@
 <?php
+// -- Lista de equipos reportados como robados o perdidos.
 /**
- * Gestión de equipos reportados — A05 (RF-44)
- * Agregar reportes (serie/IMEI robados) y cerrarlos.
+ * A05 · Equipos reportados (CU-40, RF-66).
+ * Lista de equipos denunciados como robados. Al agregar un reporte se compara
+ * con los equipos en proceso; al dueño de un equipo retenido nunca se le dice
+ * el motivo (RNF-08).
  */
-require_once __DIR__ . '/../config/bootstrap.php';
-verificar_rol([ROL_ADMINISTRADOR]);
+require __DIR__ . '/../app/nucleo/arranque.php';
 
+$actor = exigir_sesion('trabajador', ['administrador']);
+$v = ['serie_imei' => '', 'equipo_descrito' => '', 'origen' => '', 'n_denuncia' => '', 'fecha' => date('Y-m-d')];
 $errores = [];
 
-// --- POST: Agregar reporte ---
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'agregar') {
-    validar_csrf();
-
-    $serie      = strtoupper(trim($_POST['serie_imei'] ?? ''));
-    $descripcion= trim($_POST['descripcion'] ?? '');
-    $n_denuncia = trim($_POST['n_denuncia'] ?? '');
-    $origen     = $_POST['origen'] ?? '';
-    $origenes   = ['carabineros', 'pdi', 'fiscalia', 'empresa', 'persona'];
-
-    if (!$serie)                             $errores[] = 'La serie o IMEI es obligatoria.';
-    if (!in_array($origen, $origenes))       $errores[] = 'Selecciona el origen del reporte.';
-
-    if (empty($errores)) {
-        // Verificar que no exista ya vigente
-        $dup = $pdo->prepare("SELECT id FROM reporte WHERE serie_imei = ? AND estado = 'vigente'");
-        $dup->execute([$serie]);
-        if ($dup->fetchColumn()) {
-            $errores[] = 'Ya existe un reporte vigente con esa serie/IMEI.';
+if (es_post()) {
+    csrf_verificar();
+    if (entrada('accion') === 'cerrar') {
+        aviso(reporte_cerrar((int) ($_POST['id'] ?? 0)) ? 'exito' : 'error', 'Reporte cerrado: ya no se compara con los equipos que lleguen.');
+        redirigir('admin/reportados.php');
+    }
+    foreach (array_keys($v) as $campo) {
+        $v[$campo] = mb_substr(entrada($campo), 0, 150);
+    }
+    $resultado = reporte_agregar($v, $actor);
+    $errores = $resultado['errores'];
+    if (!$errores) {
+        $mensaje = 'Reporte agregado. ';
+        if ($resultado['retenidos'] > 0) {
+            $mensaje .= $resultado['retenidos'] . ($resultado['retenidos'] === 1 ? ' equipo en planta coincide y quedó retenido' : ' equipos en planta coinciden y quedaron retenidos') . '; avisamos al supervisor. ';
         }
-    }
-
-    if (empty($errores)) {
-        $pdo->prepare("
-            INSERT INTO reporte (serie_imei, descripcion, n_denuncia, origen, estado)
-            VALUES (?, ?, ?, ?, 'vigente')
-        ")->execute([$serie, $descripcion ?: null, $n_denuncia ?: null, $origen]);
-
-        registrar_actividad($pdo, 'trabajador', $_SESSION['trabajador_id'],
-            'agregar_reporte', 'reporte', null, null, $serie);
-        set_flash('exito', 'Reporte agregado para serie/IMEI: ' . $serie);
-        redirigir(BASE_URL . '/admin/reportados.php');
+        if ($resultado['otros'] > 0) {
+            $mensaje .= $resultado['otros'] . ($resultado['otros'] === 1 ? ' equipo coincide en otra etapa' : ' equipos coinciden en otra etapa') . ': búscalo por su serie para revisarlo.';
+        }
+        if ($resultado['retenidos'] + $resultado['otros'] === 0) {
+            $mensaje .= 'Ningún equipo en proceso coincide por ahora. Si llega uno, se retendrá en la recepción.';
+        }
+        aviso($resultado['retenidos'] + $resultado['otros'] > 0 ? 'alerta' : 'exito', $mensaje);
+        redirigir('admin/reportados.php');
     }
 }
 
-// --- POST: Cerrar reporte ---
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'cerrar') {
-    validar_csrf();
-    $rid = (int)($_POST['reporte_id'] ?? 0);
-    if ($rid) {
-        $pdo->prepare("UPDATE reporte SET estado = 'cerrado' WHERE id = ?")
-            ->execute([$rid]);
-        registrar_actividad($pdo, 'trabajador', $_SESSION['trabajador_id'],
-            'cerrar_reporte', 'reporte', (string)$rid);
-        set_flash('exito', 'Reporte cerrado.');
-    }
-    redirigir(BASE_URL . '/admin/reportados.php');
-}
+$buscar = mb_substr(entrada('buscar'), 0, 40);
+$reportes = reportes_listar($buscar);
 
-// Búsqueda
-$buscar = trim($_GET['q'] ?? '');
-$where  = $buscar ? "WHERE r.serie_imei LIKE ? OR r.descripcion LIKE ?" : '';
-$params = $buscar ? ['%' . $buscar . '%', '%' . $buscar . '%'] : [];
-
-$st = $pdo->prepare("
-    SELECT r.*, e.marca_modelo
-      FROM reporte r
-      LEFT JOIN equipo e ON e.serie_leida = r.serie_imei OR e.serie_declarada = r.serie_imei
-     {$where}
-     ORDER BY r.estado ASC, r.id DESC
-     LIMIT 100
-");
-$st->execute($params);
-$reportes = $st->fetchAll();
-
-$origenes_labels = [
-    'carabineros' => 'Carabineros',
-    'pdi'         => 'PDI',
-    'fiscalia'    => 'Fiscalía',
-    'empresa'     => 'Empresa',
-    'persona'     => 'Persona',
-];
-
-$titulo = 'Equipos reportados';
-require_once ROOT . '/includes/header.php';
+vista_interno_abrir(['titulo' => 'Equipos reportados', 'activa' => 'reportados']);
 ?>
 
-<?php $flash = flash(); if ($flash): ?>
-  <div class="alerta alerta-<?= h($flash['tipo']) ?>">
-    <span class="alerta-icono">✓</span><span><?= h($flash['mensaje']) ?></span>
-  </div>
-<?php endif; ?>
-<?php if (!empty($errores)): ?>
-  <div class="alerta alerta-error">
-    <span class="alerta-icono">✕</span>
-    <div><?php foreach ($errores as $e) echo h($e) . '<br>'; ?></div>
-  </div>
-<?php endif; ?>
+<div class="titulo-pagina">
+  <h1>Equipos reportados</h1>
+</div>
 
-<div class="page-header"><h1>Equipos reportados</h1></div>
+<?= vista_ayuda_interna('adm-reportados') ?>
 
-<div class="grid-2" style="gap:24px;align-items:start">
-
-  <!-- Lista de reportes -->
-  <div>
-    <form method="get" action="" style="margin-bottom:12px;display:flex;gap:8px">
-      <input type="text" name="q" class="campo" placeholder="Buscar por serie o IMEI…"
-             value="<?= h($buscar) ?>" style="max-width:280px">
-      <button type="submit" class="btn btn-verde btn-sm">Buscar</button>
-      <?php if ($buscar): ?>
-        <a href="?" class="btn btn-borde btn-sm">Limpiar</a>
-      <?php endif; ?>
+<div class="dos-columnas dos-columnas--lado">
+  <section class="tarjeta" aria-label="Reportes">
+    <form class="acciones" method="get" action="<?= e(url('admin/reportados.php')) ?>" role="search">
+      <label class="solo-lectores" for="buscar-serie">Buscar por serie o IMEI</label>
+      <input class="campo-chico" type="search" id="buscar-serie" name="buscar" maxlength="40" placeholder="Buscar por serie o IMEI" value="<?= e($buscar) ?>">
+      <button class="boton boton--secundario boton--chico" type="submit">Buscar</button>
+      <?php if ($buscar !== ''): ?><a href="<?= e(url('admin/reportados.php')) ?>">Ver todos</a><?php endif; ?>
     </form>
 
-    <div class="tabla-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Serie/IMEI</th><th>Origen</th><th>N° denuncia</th>
-            <th>Equipo recibido</th><th>Estado</th><th></th>
-          </tr>
-        </thead>
+    <?php if (!$reportes): ?>
+    <p class="tabla__vacia"><?= $buscar !== '' ? 'No hay reportes con esa serie.' : 'Todavía no hay equipos reportados.' ?></p>
+    <?php else: ?>
+    <div class="tabla-caja">
+      <table class="tabla tabla--densa tabla--fichas">
+        <thead><tr><th scope="col">Serie o IMEI</th><th scope="col">Origen</th><th scope="col">N° denuncia</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col"><span class="solo-lectores">Acciones</span></th></tr></thead>
         <tbody>
-          <?php if (empty($reportes)): ?>
-            <tr><td colspan="6" class="texto-centro texto-suave">Sin resultados.</td></tr>
-          <?php endif; ?>
           <?php foreach ($reportes as $r): ?>
-            <tr>
-              <td><code><?= h($r['serie_imei']) ?></code></td>
-              <td class="texto-sm"><?= h($origenes_labels[$r['origen']] ?? $r['origen']) ?></td>
-              <td class="texto-sm"><?= h($r['n_denuncia'] ?? '—') ?></td>
-              <td class="texto-sm"><?= $r['marca_modelo'] ? h($r['marca_modelo']) : '—' ?></td>
-              <td>
-                <span class="badge <?= $r['estado'] === 'vigente' ? 'badge-rojo' : '' ?>">
-                  <?= h(ucfirst($r['estado'])) ?>
-                </span>
-              </td>
-              <td>
-                <?php if ($r['estado'] === 'vigente'): ?>
-                  <form method="post" action="">
-                    <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
-                    <input type="hidden" name="accion" value="cerrar">
-                    <input type="hidden" name="reporte_id" value="<?= $r['id'] ?>">
-                    <button type="submit" class="btn btn-borde btn-sm"
-                            onclick="return confirm('¿Cerrar este reporte?')">Cerrar</button>
-                  </form>
-                <?php endif; ?>
-              </td>
-            </tr>
+          <tr>
+            <td class="tabla__principal"><span class="codigo"><?= e($r['serie_imei']) ?></span><small><?= e($r['equipo_descrito'] ?? 'Sin descripción') ?></small></td>
+            <td data-etiqueta="Origen"><?= e($r['origen']) ?></td>
+            <td data-etiqueta="N° denuncia"><?= e($r['n_denuncia']) ?></td>
+            <td data-etiqueta="Fecha"><?= e(fecha_cl($r['fecha'])) ?></td>
+            <td>
+              <?php if ($r['estado'] === 'cerrado'): ?><span class="estado estado--ok">Cerrado</span>
+              <?php elseif ((int) $r['coincidencias'] > 0): ?><a class="estado estado--error" href="<?= e(url('interno/buscar.php?q=' . urlencode($r['serie_imei']))) ?>">Vigente · coincidencia</a>
+              <?php else: ?><span class="estado">Vigente</span><?php endif; ?>
+            </td>
+            <td class="tabla__acciones">
+              <?php if ($r['estado'] === 'vigente'): ?>
+              <form method="post" action="<?= e(url('admin/reportados.php')) ?>">
+                <?= csrf_campo() ?>
+                <input type="hidden" name="accion" value="cerrar">
+                <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                <button class="boton boton--secundario boton--chico" type="submit">Cerrar<span class="solo-lectores"> el reporte de <?= e($r['serie_imei']) ?></span></button>
+              </form>
+              <?php endif; ?>
+            </td>
+          </tr>
           <?php endforeach; ?>
         </tbody>
       </table>
     </div>
-  </div>
+    <?php endif; ?>
+  </section>
 
-  <!-- Formulario agregar reporte -->
-  <div class="card">
-    <h2 style="margin-bottom:16px">Agregar reporte</h2>
-    <form method="post" action="">
-      <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
+  <section class="tarjeta" aria-labelledby="agregar-titulo">
+    <h2 id="agregar-titulo">Agregar reporte</h2>
+    <form class="formulario" method="post" action="<?= e(url('admin/reportados.php')) ?>" novalidate>
+      <?= csrf_campo() ?>
       <input type="hidden" name="accion" value="agregar">
-      <div class="form-grupo">
-        <label for="serie_imei">Serie o IMEI</label>
-        <input type="text" id="serie_imei" name="serie_imei" class="campo" required
-               style="text-transform:uppercase" placeholder="Ej. IMEI 12345678901234"
-               value="<?= h($_POST['serie_imei'] ?? '') ?>">
-      </div>
-      <div class="form-grupo">
-        <label for="origen">Origen del reporte</label>
-        <select id="origen" name="origen" class="campo-select" required>
-          <option value="">— Seleccionar —</option>
-          <?php foreach ($origenes_labels as $ov => $ol): ?>
-            <option value="<?= $ov ?>"><?= $ol ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-      <div class="form-grupo">
-        <label for="n_denuncia">N° de denuncia <span class="form-ayuda">(opcional)</span></label>
-        <input type="text" id="n_denuncia" name="n_denuncia" class="campo"
-               value="<?= h($_POST['n_denuncia'] ?? '') ?>" placeholder="Ej. 123456">
-      </div>
-      <div class="form-grupo">
-        <label for="descripcion">Descripción <span class="form-ayuda">(opcional)</span></label>
-        <input type="text" id="descripcion" name="descripcion" class="campo"
-               value="<?= h($_POST['descripcion'] ?? '') ?>" placeholder="Modelo, color, detalles…">
-      </div>
-      <button type="submit" class="btn btn-verde">Agregar reporte</button>
+      <?= vista_campo(['nombre' => 'serie_imei', 'etiqueta' => 'Serie o IMEI', 'valor' => $v['serie_imei'], 'error' => $errores['serie_imei'] ?? null,
+          'atributos' => ['maxlength' => 40, 'autocomplete' => 'off', 'autocapitalize' => 'characters', 'spellcheck' => 'false']]) ?>
+      <?= vista_campo(['nombre' => 'equipo_descrito', 'etiqueta' => 'Equipo descrito', 'valor' => $v['equipo_descrito'], 'error' => $errores['equipo_descrito'] ?? null, 'opcional' => true,
+          'atributos' => ['maxlength' => 120, 'placeholder' => 'MacBook Air 13']]) ?>
+      <?= vista_campo(['nombre' => 'origen', 'etiqueta' => 'Origen', 'valor' => $v['origen'], 'error' => $errores['origen'] ?? null,
+          'atributos' => ['maxlength' => 80, 'placeholder' => 'Denuncia del dueño']]) ?>
+      <?= vista_campo(['nombre' => 'n_denuncia', 'etiqueta' => 'N° de denuncia', 'valor' => $v['n_denuncia'], 'error' => $errores['n_denuncia'] ?? null,
+          'atributos' => ['maxlength' => 30, 'autocomplete' => 'off']]) ?>
+      <?= vista_campo(['nombre' => 'fecha', 'etiqueta' => 'Fecha de la denuncia', 'tipo' => 'date', 'valor' => $v['fecha'], 'error' => $errores['fecha'] ?? null,
+          'atributos' => ['max' => date('Y-m-d')]]) ?>
+      <button class="boton" type="submit">Agregar</button>
     </form>
-  </div>
-
+    <p class="nota-chica">Al agregarlo se compara con los equipos en proceso. Los que están recibidos o por diagnosticar se retienen de inmediato; al dueño solo le aparece “En revisión”.</p>
+  </section>
 </div>
 
-<?php require_once ROOT . '/includes/footer.php'; ?>
+<?php vista_interno_cerrar();

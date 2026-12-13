@@ -1,0 +1,22 @@
+VOZ NATURAL DE RECYCLENBOT (sin internet)
+=========================================
+
+Lo usa app/servicios/voz.php (a través de api/voz.php). Esta carpeta no se sirve por la web (app/.htaccess).
+
+piper/
+  Piper 2023.11.14-2 para Windows de 64 bits: convierte texto en voz con una red neuronal (VITS),
+  en este mismo computador. https://github.com/rhasspy/piper  (licencia MIT)
+  Se copiaron piper.exe y sus DLL. De espeak-ng-data (pronunciación, licencia GPL-3.0) quedaron solo
+  los archivos base y el diccionario en español (es_dict); el original trae 113 idiomas (17 MB).
+  No se copió libtashkeel_model.ort: solo sirve para el árabe.
+
+voces/
+  es_MX-claude-high: voz en español de México, calidad alta, 22.050 Hz (licencia Apache 2.0).
+  https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/es/es_MX/claude/high
+  SHA-256 de es_MX-claude-high.onnx: 3ef40a71ea63852cd8ab7e6fa7d2ecdcfa67a0b47c9c48e3f10e02ee02083ea0
+  (es la misma huella que publica Hugging Face; se comprobó al descargarla).
+
+Para usar otra voz de Piper: copia su .onnx y su .onnx.json a voces/ y pon su nombre en
+app/config/config.local.php, en 'voz' => ['modelo' => 'nombre-de-la-voz'].
+
+Los audios generados quedan en storage/voz (se borran solos los más antiguos, sobre 400).

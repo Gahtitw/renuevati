@@ -1,0 +1,23 @@
+RenuevaTI · TensorFlow.js (copias locales)
+==========================================
+
+Las usa assets/js/vision.js para que la IA reconozca el equipo en una foto. Se cargan
+recién cuando alguien elige una foto, no en cada página.
+
+  tf.min.js         @tensorflow/tfjs 4.22.0 (paquete completo: núcleo, WebGL, CPU y
+                    lector de modelos). Licencia Apache 2.0, Google LLC.
+                    https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js
+                    SHA-256 300dfae273d20b4046f46a06d735688f03675a807561e9bcb5f664eb2f3d2831
+
+  mobilenet.min.js  @tensorflow-models/mobilenet 2.1.1 (prepara la foto, corre la red y
+                    trae los nombres de las 1.000 clases de ImageNet). Licencia Apache 2.0,
+                    Google LLC.
+                    https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js
+                    SHA-256 8d647cdfef79d37353fea7a1645a451aca63b0118ad1ec21d451026386411f9e
+
+Descargadas el 22-11-2026. El modelo está en assets/modelos/mobilenet-v2.
+
+Nota de seguridad: tf.min.js incluye regenerator-runtime, que crea la variable global
+regeneratorRuntime con Function() si no existe. La CSP del sitio prohíbe evaluar texto
+como código ('unsafe-eval'), así que vision.js crea esa variable antes de cargar la
+librería. No hay que relajar la CSP.

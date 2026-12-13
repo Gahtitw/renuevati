@@ -1,0 +1,19 @@
+RenuevaTI · Tesseract.js (copias locales)
+=========================================
+
+Lo usa assets/js/serie.js para leer el número de serie o el IMEI en la foto de una
+etiqueta. Se carga recién cuando alguien elige una foto, y la foto no se sube.
+
+  tesseract.min.js                    tesseract.js 5.1.1 (Apache 2.0)
+    SHA-256 a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8
+  worker.min.js                       tesseract.js 5.1.1, corre en un Web Worker (Apache 2.0)
+    SHA-256 aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc
+  tesseract-core-simd-lstm.wasm.js    tesseract.js-core 5.1.1: Tesseract OCR compilado a
+                                      WebAssembly, red LSTM (Apache 2.0)
+    SHA-256 ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf
+
+El modelo del idioma está en assets/modelos/ocr (ver assets/modelos/LEEME.txt).
+Descargados el 23-11-2026 desde jsDelivr (npm) y verificados contra los hashes que
+publica: cdn.jsdelivr.net/npm/tesseract.js@5.1.1 y npm/tesseract.js-core@5.1.1.
+El WebAssembly se compila dentro del Worker, que no hereda la CSP de la página: no
+hizo falta relajarla.

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo instalar RenuevaTI</title>
+<style>
+:root { --verde: #1e4d38; --verde-medio: #2e7a57; --verde-claro: #e7f1ec; --tinta: #1d2723; --suave: #56635c; --linea: #d6dfda; --fondo: #f5f7f6; --ambar: #fff4dc; --naranja: #f76707; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 17px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif; }
+a { color: var(--verde-medio); overflow-wrap: anywhere; }
+.pagina { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+.indice { padding: 20px 16px 8px; }
+.indice h2 { margin: 0 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); border: 0; padding: 0; }
+.indice ul { list-style: none; margin: 0; padding: 0; }
+.indice > ul > li { margin: 2px 0; }
+.indice > ul > li > a { font-weight: 600; }
+.indice ul ul { padding-left: 14px; margin: 2px 0 8px; font-size: 15px; }
+.indice a { display: block; padding: 3px 8px; border-radius: 6px; text-decoration: none; color: var(--tinta); }
+.indice a:hover { background: var(--verde-claro); color: var(--verde); }
+main { background: #fff; padding: 28px 18px 48px; border-top: 1px solid var(--linea); min-width: 0; }
+.cinta { display: inline-block; margin: 0 0 6px; padding: 3px 10px; border-radius: 99px; background: var(--verde-claro); color: var(--verde); font-size: 14px; font-weight: 600; }
+h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.2; color: var(--verde); }
+h2 { margin: 48px 0 12px; padding-top: 20px; border-top: 3px solid var(--verde-claro); font-size: 27px; line-height: 1.25; color: var(--verde); }
+h3 { margin: 32px 0 8px; font-size: 21px; line-height: 1.3; }
+h4 { margin: 24px 0 6px; font-size: 18px; }
+p, li { max-width: 72ch; }
+li { margin: 6px 0; }
+li > p { margin: 8px 0; }
+ol, ul { padding-left: 28px; }
+ol > li::marker { font-weight: 700; color: var(--verde); }
+strong { font-weight: 650; }
+code { font: 0.88em Consolas, "Cascadia Mono", monospace; background: #eef2f0; padding: 1px 5px; border-radius: 4px; word-break: break-word; }
+.donde { display: inline-block; margin: 12px 0 4px; padding: 6px 14px; border-radius: 8px; background: var(--ambar); border: 1px solid #f0dca8; }
+.vas-a-ver { margin: 8px 0; padding: 8px 14px; border-left: 4px solid var(--verde-medio); background: var(--verde-claro); border-radius: 0 8px 8px 0; }
+figure { margin: 18px 0 26px; max-width: 900px; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--linea); border-radius: 10px; box-shadow: 0 4px 16px rgba(20, 40, 30, .10); cursor: zoom-in; }
+figure.grande { position: fixed; inset: 0; z-index: 10; max-width: none; margin: 0; padding: 16px; overflow: auto; background: rgba(15, 22, 19, .92); cursor: zoom-out; }
+figure.grande img { width: auto; max-width: none; margin: 0 auto; cursor: zoom-out; }
+figure.grande figcaption { text-align: center; color: #fff; }
+figcaption { margin-top: 8px; font-size: 15px; color: var(--suave); }
+figcaption::before { content: "▲ "; color: var(--naranja); }
+figcaption::after { content: " · toca la imagen para verla en grande"; color: var(--suave); font-size: 13px; }
+figure.grande figcaption::after { content: " · toca de nuevo o presiona Esc para cerrar"; color: #cfd8d3; }
+.tabla { overflow-x: auto; margin: 14px 0 22px; border: 1px solid var(--linea); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 16px; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--linea); }
+th { background: var(--verde-claro); color: var(--verde); font-weight: 650; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:nth-child(even) td { background: #fafcfb; }
+td:first-child { font-weight: 600; min-width: 140px; }
+.comando { position: relative; margin: 12px 0 18px; max-width: 900px; }
+pre { margin: 0; padding: 14px 16px; padding-right: 96px; background: #1d2723; color: #e8f1ec; border-radius: 10px; overflow-x: auto; }
+pre code { background: none; padding: 0; color: inherit; font-size: 15px; word-break: normal; white-space: pre; }
+.copiar { position: absolute; top: 8px; right: 8px; padding: 5px 12px; border: 1px solid #5d6e66; border-radius: 6px; background: #2c3a34; color: #fff; font: 600 14px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+.copiar:hover, .copiar:focus-visible { background: var(--verde-medio); }
+.falta { color: #b42318; font-weight: 600; }
+.pie { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--linea); font-size: 14px; color: var(--suave); }
+.arriba { position: fixed; right: 16px; bottom: 16px; padding: 8px 14px; border-radius: 99px; background: var(--verde); color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+@media (min-width: 1100px) {
+  .pagina { grid-template-columns: 290px minmax(0, 1fr); }
+  .indice { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 28px 18px; }
+  main { padding: 40px 48px 64px; border-top: 0; border-left: 1px solid var(--linea); min-height: 100vh; }
+  .arriba { display: none; }
+}
+@media print {
+  body { background: #fff; font-size: 12pt; }
+  .indice, .arriba, .copiar { display: none; }
+  .pagina { display: block; }
+  main { padding: 0; border: 0; }
+  figure, .tabla, pre { break-inside: avoid; }
+  h2 { break-before: page; }
+  figure img { box-shadow: none; }
+  figcaption::after { content: none; }
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+<nav class="indice" id="indice" aria-label="Índice de la guía">
+<h2>Índice</h2>
+<ul>
+<li><a href="#que-trae-el-paquete">Qué trae el paquete</a></li>
+<li><a href="#que-se-necesita">Qué se necesita</a></li>
+<li><a href="#1-instala-xampp-si-no-esta">1. Instala XAMPP (si no está)</a></li>
+<li><a href="#2-descomprime-renuevati">2. Descomprime RenuevaTI</a></li>
+<li><a href="#3-ejecuta-el-instalador">3. Ejecuta el instalador</a></li>
+<li><a href="#4-abre-renuevati">4. Abre RenuevaTI</a></li>
+<li><a href="#en-un-mac">En un Mac</a></li>
+<li><a href="#si-algo-no-anda">Si algo no anda</a></li>
+<li><a href="#instalar-a-mano-linux-o-si-el-instalador-no-funciona">Instalar a mano (Linux, o si el instalador no funciona)</a></li>
+<li><a href="#desinstalar">Desinstalar</a></li>
+</ul>
+</nav>
+<main>
+<p class="cinta">RenuevaTI</p>
+<h1>Cómo instalar RenuevaTI</h1>
+<p>RenuevaTI es una plataforma web: se usa desde el navegador, pero el sitio y sus datos viven en el mismo computador, dentro de <strong>XAMPP</strong>, un programa gratuito que trae el servidor web (Apache), PHP y la base de datos (MySQL). Una vez instalado, <strong>funciona sin internet</strong>.</p>
+<p>Toma unos 10 minutos si hay que instalar XAMPP. RenuevaTI se instala en menos de un minuto.</p>
+<h2 id="que-trae-el-paquete">Qué trae el paquete</h2>
+<p>Al descomprimir <code>RenuevaTI-instalador.zip</code> queda la carpeta <code>RenuevaTI-instalador</code> con:</p>
+<div class="tabla"><table><thead><tr><th>Archivo</th><th>Para qué sirve</th></tr></thead>
+<tbody>
+<tr><td><code>INSTALAR.bat</code></td><td>El instalador para Windows: doble clic y hace todo solo</td></tr>
+<tr><td><code>INSTALAR-MAC.command</code></td><td>El instalador para Mac (ver «En un Mac»)</td></tr>
+<tr><td><code>LEEME-COMO-INSTALAR.html</code></td><td>Esta guía</td></tr>
+<tr><td><code>GUIA-DE-USO.html</code></td><td>Cómo se usa cada parte, paso a paso y con capturas</td></tr>
+<tr><td><code>CUENTAS-DE-PRUEBA.txt</code></td><td>Los correos y contraseñas para entrar con cada rol</td></tr>
+<tr><td><code>contenido</code></td><td>El sitio, la base de datos con los datos de demostración y el instalador por dentro</td></tr>
+</tbody></table></div>
+<h2 id="que-se-necesita">Qué se necesita</h2>
+<div class="tabla"><table><thead><tr><th>Qué</th><th>Detalle</th></tr></thead>
+<tbody>
+<tr><td>Windows 10 u 11, o un Mac</td><td>En Mac, ver «En un Mac». En Linux, «Instalar a mano», al final</td></tr>
+<tr><td>XAMPP con PHP 8.2</td><td>Gratis. Si ya está instalado, sirve</td></tr>
+<tr><td>1 GB libre en el disco</td><td>XAMPP ocupa unos 700 MB y RenuevaTI unos 110 MB (70 son la voz del bot)</td></tr>
+<tr><td>Internet</td><td>Solo para descargar XAMPP. RenuevaTI funciona sin internet</td></tr>
+<tr><td>Edge o Chrome</td><td>Para usar el sitio</td></tr>
+</tbody></table></div>
+<h2 id="1-instala-xampp-si-no-esta">1. Instala XAMPP (si no está)</h2>
+<ol>
+<li>Descarga <strong>XAMPP para Windows con PHP 8.2</strong> desde <a href="https://www.apachefriends.org/es/download.html">https://www.apachefriends.org/es/download.html</a>. El archivo se llama <code>xampp-windows-x64-8.2.12-0-VS16-installer.exe</code> y pesa unos 150 MB.</li>
+<li>Ábrelo. Si Windows avisa sobre el Control de cuentas de usuario, presiona <strong>Aceptar</strong>: por eso XAMPP se instala en <code>C:\xampp</code> y no en Archivos de programa.</li>
+<li>Presiona <strong>Next</strong> en todas las pantallas sin cambiar nada: los componentes que vienen marcados y la carpeta <code>C:\xampp</code>.</li>
+<li>Al final presiona <strong>Finish</strong>. Si se abre el panel de XAMPP, se puede cerrar: el instalador de RenuevaTI enciende lo que necesita.</li>
+</ol>
+<p>Si el Firewall de Windows pregunta si Apache o MySQL pueden comunicarse, presiona <strong>Permitir</strong>.</p>
+<h2 id="2-descomprime-renuevati">2. Descomprime RenuevaTI</h2>
+<ol>
+<li>Clic derecho en <code>RenuevaTI-instalador.zip</code> › <strong>Extraer todo…</strong> › <strong>Extraer</strong>.</li>
+<li>Se abre la carpeta <code>RenuevaTI-instalador</code>, con los archivos de la tabla de arriba.</li>
+</ol>
+<p>No abras <code>INSTALAR.bat</code> desde dentro del .zip sin extraerlo: así no funciona.</p>
+<h2 id="3-ejecuta-el-instalador">3. Ejecuta el instalador</h2>
+<ol>
+<li>Doble clic en <strong>INSTALAR.bat</strong>.</li>
+<li>Si Windows muestra «Windows protegió su PC», presiona <strong>Más información</strong> › <strong>Ejecutar de todas formas</strong>. Si pregunta «¿Desea ejecutar este archivo?», presiona <strong>Ejecutar</strong>. Aparece porque el archivo viene de otro computador y no lo firmó una empresa.</li>
+<li>Se abre una ventana negra que va contando lo que hace. Espera a que diga <strong>«Listo: RenuevaTI quedó instalado»</strong>: menos de un minuto (en un computador lento, hasta 3). Solo pregunta algo si ya había un RenuevaTI instalado.</li>
+<li>Al terminar abre RenuevaTI y la guía de uso en el navegador. Presiona Enter para cerrar la ventana.</li>
+</ol>
+<p>Lo que hace, en el orden en que lo muestra:</p>
+<div class="tabla"><table><thead><tr><th>Paso</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Busca XAMPP y revisa que su PHP tenga todo lo que usa el sitio</td></tr>
+<tr><td>2</td><td>Le agrega a MySQL un ajuste de estabilidad (<code>console</code> en <code>my.ini</code>, con copia del original) y enciende MySQL y Apache si están apagados</td></tr>
+<tr><td>3</td><td>Crea la base de datos <code>renuevati</code> con los datos de demostración</td></tr>
+<tr><td>4</td><td>Copia el sitio a <code>C:\xampp\htdocs\renuevati</code></td></tr>
+<tr><td>5</td><td>Pone al día las fechas de los datos de prueba</td></tr>
+<tr><td>6</td><td>Revisa la instalación y corre más de 250 pruebas automáticas</td></tr>
+</tbody></table></div>
+<p>Solo cambia cosas dentro de la carpeta de XAMPP. Si ya había un RenuevaTI, guarda una copia de su base y de su carpeta antes de reemplazarlo.</p>
+<h2 id="4-abre-renuevati">4. Abre RenuevaTI</h2>
+<ul>
+<li><strong>Dirección:</strong> <a href="http://localhost/renuevati/">http://localhost/renuevati/</a></li>
+<li><strong>Cuentas de prueba:</strong> <code>CUENTAS-DE-PRUEBA.txt</code>, en la carpeta del instalador. Hay una por rol: persona, empresa, operario, técnico, supervisor y administrador.</li>
+<li><strong>Correos:</strong> en este computador los correos no salen a internet; quedan en la bandeja de pruebas, <a href="http://localhost/renuevati/herramientas/correos.php">http://localhost/renuevati/herramientas/correos.php</a>. Ahí llegan, por ejemplo, los códigos para entrar como trabajador.</li>
+<li><strong>Cómo se usa:</strong> <code>GUIA-DE-USO.html</code>. Su parte 1 recorre todo el sistema en unos 15 minutos.</li>
+<li><strong>Revisión de la instalación:</strong> <a href="http://localhost/renuevati/herramientas/comprobar.php">http://localhost/renuevati/herramientas/comprobar.php</a> muestra en verde todo lo que el sitio necesita.</li>
+</ul>
+<p>Para apagar MySQL sin riesgo antes de apagar el computador, en PowerShell: <code>C:\xampp\mysql\bin\mysqladmin.exe -u root shutdown</code>.</p>
+<h2 id="en-un-mac">En un Mac</h2>
+<ol>
+<li>Instala <strong>XAMPP para macOS con PHP 8.2</strong> desde <a href="https://www.apachefriends.org/es/download.html">https://www.apachefriends.org/es/download.html</a> (el instalador normal, no el que dice «VM»). Ábrelo y arrastra o instala como cualquier programa: queda en <code>/Applications/XAMPP</code>. Si macOS dice que no puede abrirlo, clic derecho › <strong>Abrir</strong> › <strong>Abrir</strong>.</li>
+<li>Descomprime <code>RenuevaTI-instalador.zip</code> con doble clic.</li>
+<li>Abre la <strong>Terminal</strong> (Cmd + Espacio, escribe Terminal y presiona Enter). Escribe <code>bash </code> (con un espacio al final), arrastra el archivo <code>INSTALAR-MAC.command</code> a la ventana de la Terminal y presiona <strong>Enter</strong>.</li>
+<li>Si MySQL o Apache están apagados, los enciende: el Mac pide <strong>tu contraseña</strong> (la de tu usuario; no se ve al escribirla). Espera a que diga <strong>«Listo: RenuevaTI quedó instalado»</strong>: menos de un minuto.</li>
+<li>Abre <a href="http://localhost/renuevati/">http://localhost/renuevati/</a>.</li>
+</ol>
+<p>Hace lo mismo que en Windows, salvo dos cosas: no toca la configuración de MySQL (en Mac no hace falta) y el bot lee con las voces del Mac, porque su voz natural (Piper) es solo para Windows. Si la Terminal muestra «Permission denied» al copiar el sitio, repite el paso 3 escribiendo <code>sudo bash </code> en vez de <code>bash </code>.</p>
+<p>Si el instalador no encuentra MySQL o Apache encendidos, abre <code>/Applications/XAMPP/manager-osx</code>, pestaña <strong>Manage Servers</strong>, presiona <strong>Start All</strong> y vuelve a ejecutarlo.</p>
+<h2 id="si-algo-no-anda">Si algo no anda</h2>
+<div class="tabla"><table><thead><tr><th>Qué dice o qué pasa</th><th>Qué hacer</th></tr></thead>
+<tbody>
+<tr><td>«No encontré XAMPP»</td><td>Instálalo (paso 1). Si está en otra carpeta, el instalador pregunta dónde</td></tr>
+<tr><td>«el puerto 80 … lo tiene ocupado otro programa»</td><td>Otro programa usa el puerto de Apache (por ejemplo IIS, «Publicación en World Wide Web» o un Skype antiguo). El instalador dice cuál: ciérralo o detén ese servicio y vuelve a abrir <code>INSTALAR.bat</code></td></tr>
+<tr><td>«el puerto 3306 de MySQL lo está usando otro programa»</td><td>Hay otro MySQL instalado. Detenlo en Servicios de Windows y vuelve a intentarlo</td></tr>
+<tr><td>«MySQL tiene contraseña para el usuario root»</td><td>Escríbela cuando la pida: el instalador la deja en la configuración del sitio</td></tr>
+<tr><td>La ventana se cierra sola, sin decir nada</td><td>En la carpeta del instalador, clic derecho en un espacio vacío › <strong>Abrir en Terminal</strong> y escribe <code>powershell -ExecutionPolicy Bypass -File .\contenido\instalar.ps1</code>: así se ve el motivo</td></tr>
+<tr><td>El antivirus bloquea <code>INSTALAR.bat</code></td><td>Es un archivo de texto (se puede abrir con el Bloc de notas) que inicia <code>contenido\instalar.ps1</code>. Permite que se ejecute, o instala a mano</td></tr>
+<tr><td>La página dice que no puede conectar con la base de datos</td><td>MySQL se apagó: abre <code>C:\xampp\xampp-control.exe</code> y presiona <strong>Start</strong> en MySQL</td></tr>
+<tr><td>Quiero dejar todo como recién instalado</td><td>Vuelve a abrir <code>INSTALAR.bat</code> y responde <strong>S</strong></td></tr>
+</tbody></table></div>
+<h2 id="instalar-a-mano-linux-o-si-el-instalador-no-funciona">Instalar a mano (Linux, o si el instalador no funciona)</h2>
+<ol>
+<li>Copia la carpeta <code>contenido/renuevati</code> dentro de <code>htdocs</code>, en la carpeta de XAMPP (en Windows <code>C:\xampp\htdocs\</code>; en Mac <code>/Applications/XAMPP/htdocs/</code>).</li>
+<li>Enciende Apache y MySQL en el panel de XAMPP.</li>
+<li>Abre phpMyAdmin, <a href="http://localhost/phpmyadmin/">http://localhost/phpmyadmin/</a>. Presiona <strong>Nueva</strong>, escribe <code>renuevati</code>, elige el cotejamiento <code>utf8mb4_general_ci</code> y presiona <strong>Crear</strong>. Después, en la pestaña <strong>Importar</strong>, elige <code>contenido/renuevati.sql</code> y presiona <strong>Importar</strong>.</li>
+<li>Solo en Mac o Linux: da permiso de escritura a la carpeta <code>storage</code>. En la Terminal: <code>chmod -R a+w /Applications/XAMPP/htdocs/renuevati/storage</code>.</li>
+<li>Abre <a href="http://localhost/renuevati/herramientas/comprobar.php">http://localhost/renuevati/herramientas/comprobar.php</a>: todo debe salir en verde. Después, <a href="http://localhost/renuevati/">http://localhost/renuevati/</a>.</li>
+<li>Si quieres las fechas de los datos de prueba al día, desde la carpeta del sitio ejecuta <code>php tareas/preparar-defensa.php</code> (en Windows: <code>C:\xampp\php\php.exe tareas\preparar-defensa.php</code>).</li>
+</ol>
+<h2 id="desinstalar">Desinstalar</h2>
+<ol>
+<li>En phpMyAdmin, elige la base <code>renuevati</code> › <strong>Operaciones</strong> › <strong>Borrar la base de datos</strong>.</li>
+<li>Borra la carpeta <code>C:\xampp\htdocs\renuevati</code>.</li>
+<li>Si ya no usas XAMPP, desinstálalo desde Configuración › Aplicaciones.</li>
+</ol>
+
+<p class="pie">Esta página se armó el 13-12-2026 desde <code>COMO_INSTALAR.md</code>. Si cambias ese archivo, vuelve a armarla en PowerShell, dentro de la carpeta del proyecto: <code>C:\xampp\php\php.exe tareas\generar-guia.php COMO_INSTALAR.md COMO_INSTALAR.html</code></p>
+</main>
+</div>
+<a class="arriba" href="#indice">↑ Índice</a>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.copiar');
+  if (b) {
+    var texto = b.parentNode.querySelector('code').textContent;
+    var listo = function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar'; }, 1600); };
+    var aMano = function () { var t = document.createElement('textarea'); t.value = texto; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); listo(); } catch (x) {} t.remove(); };
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(texto).then(listo, aMano); } else { aMano(); }
+    return;
+  }
+  // Tocar una captura la abre en grande; tocarla otra vez (o Esc) la cierra.
+  var figura = e.target.closest('figure');
+  if (figura) { figura.classList.toggle('grande'); }
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { document.querySelectorAll('figure.grande').forEach(function (f) { f.classList.remove('grande'); }); }
+});
+</script>
+</body>
+</html>

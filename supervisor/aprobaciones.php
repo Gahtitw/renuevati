@@ -1,258 +1,114 @@
 <?php
+// -- El supervisor aprueba o rechaza lo que pidió el técnico (precios altos, ajustes grandes, pérdidas).
 /**
- * Aprobaciones del supervisor — S01 (RF-56, RF-61)
- * Lista solicitudes pendientes de aprobación de precio alto o ajuste.
- * El supervisor no puede aprobar sus propias solicitudes.
+ * S01 · Aprobaciones (CU-31, RF-61).
+ * Solicitudes de los técnicos por un ajuste de puntos sobre el máximo, un precio de alto
+ * valor o un destino con el que RenuevaTI quedaría perdiendo. Nadie responde una solicitud propia.
  */
-require_once __DIR__ . '/../config/bootstrap.php';
-verificar_rol([ROL_SUPERVISOR]);
+require __DIR__ . '/../app/nucleo/arranque.php';
 
-$errores = [];
+$actor = exigir_sesion('trabajador', ['supervisor']);
 
-// --- POST: Aprobar o rechazar ---
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    validar_csrf();
-
-    $solicitud_id = (int)($_POST['solicitud_id'] ?? 0);
-    $decision     = $_POST['decision'] ?? '';
-    $comentario   = trim($_POST['comentario'] ?? '');
-
-    if (!in_array($decision, ['aprobar', 'rechazar'])) {
-        $errores[] = 'Decisión no válida.';
+if (es_post()) {
+    csrf_verificar();
+    $decision = entrada('decision');
+    if (!in_array($decision, ['aprobar', 'rechazar'], true)) {
+        aviso('error', 'Elige si apruebas o rechazas la solicitud.');
+        redirigir('supervisor/aprobaciones.php');
     }
-
-    if (empty($errores)) {
-        // Cargar la solicitud
-        $st = $pdo->prepare("SELECT * FROM solicitud_aprobacion WHERE id = ? AND estado = 'pendiente'");
-        $st->execute([$solicitud_id]);
-        $solicitud = $st->fetch();
-
-        if (!$solicitud) {
-            $errores[] = 'Solicitud no encontrada o ya fue procesada.';
-        } elseif ((int)$solicitud['pedida_por'] === (int)$_SESSION['trabajador_id']) {
-            // RF-61: nadie aprueba sus propias solicitudes
-            $errores[] = 'No puedes aprobar ni rechazar tus propias solicitudes.';
-        } else {
-            $equipo_id = (int)$solicitud['equipo_id'];
-            $accion_estado = $decision === 'aprobar' ? 'aprobar' : 'rechazar';
-
-            try {
-                $pdo->beginTransaction();
-
-                cambiar_estado($pdo, $equipo_id, $accion_estado, 'trabajador', $_SESSION['trabajador_id']);
-
-                $nuevo_estado = $decision === 'aprobar' ? 'aprobada' : 'rechazada';
-                $pdo->prepare("
-                    UPDATE solicitud_aprobacion
-                       SET estado = ?, comentario = ?, decidida_por = ?, decidida_en = NOW()
-                     WHERE id = ?
-                ")->execute([$nuevo_estado, $comentario ?: null, $_SESSION['trabajador_id'], $solicitud_id]);
-
-                // Si se aprobó una venta, actualizar destino.confirmado_por
-                if ($decision === 'aprobar') {
-                    $pdo->prepare("
-                        UPDATE destino SET confirmado_por = ?, confirmado_en = NOW()
-                         WHERE equipo_id = ?
-                    ")->execute([$_SESSION['trabajador_id'], $equipo_id]);
-                }
-
-                $pdo->commit();
-
-                $msg = $decision === 'aprobar'
-                    ? 'Solicitud aprobada. El técnico puede proceder.'
-                    : 'Solicitud rechazada. El técnico puede ajustar el destino.';
-                set_flash('exito', $msg);
-
-            } catch (Throwable $e) {
-                if ($pdo->inTransaction()) $pdo->rollBack();
-                $errores[] = 'Error: ' . $e->getMessage();
-            }
-            if (empty($errores)) {
-                redirigir(BASE_URL . '/supervisor/aprobaciones.php');
-            }
-        }
+    $error = aprobacion_decidir((int) ($_POST['solicitud'] ?? 0), $decision === 'aprobar', mb_substr(entrada('comentario'), 0, 300), $actor);
+    if ($error) {
+        aviso('error', $error);
+    } else {
+        aviso('exito', $decision === 'aprobar'
+            ? 'Solicitud aprobada. El equipo quedó Con destino y se avisó al técnico y al dueño.'
+            : 'Solicitud rechazada. El equipo volvió a Por definir destino con tu comentario.');
     }
+    redirigir('supervisor/aprobaciones.php');
 }
 
-// Cargar solicitudes pendientes
-$pendientes = $pdo->query("
-    SELECT sa.id, sa.motivo, sa.pedida_en,
-           e.id AS equipo_id, e.marca_modelo, e.estado AS equipo_estado,
-           cat.nombre AS categoria,
-           s.codigo AS sticker,
-           d.tipo AS destino_tipo, d.precio_estimado, d.puntos_sugeridos,
-           d.ajuste, d.puntos_finales,
-           t_pide.nombre AS pedido_por_nombre,
-           t_pide.id AS pedido_por_id
-      FROM solicitud_aprobacion sa
-      JOIN equipo e ON e.id = sa.equipo_id
-      JOIN categoria cat ON cat.id = e.categoria_id
-      JOIN sticker s ON s.id = e.sticker_id
-      LEFT JOIN destino d ON d.equipo_id = e.id
-      LEFT JOIN trabajador t_pide ON t_pide.id = sa.pedida_por
-     WHERE sa.estado = 'pendiente'
-     ORDER BY sa.pedida_en ASC
-")->fetchAll();
+$pendientes = aprobaciones_pendientes();
+$resueltas = aprobaciones_resueltas();
+$total = count($pendientes);
+$estados = ['aprobada' => ['Aprobada', 'ok'], 'rechazada' => ['Rechazada', 'error'], 'cancelada' => ['Cancelada por el técnico', 'neutro']];
 
-// Resueltas recientes
-$resueltas = $pdo->query("
-    SELECT sa.id, sa.motivo, sa.estado, sa.decidida_en, sa.comentario,
-           e.marca_modelo,
-           t_decide.nombre AS decidida_por_nombre
-      FROM solicitud_aprobacion sa
-      JOIN equipo e ON e.id = sa.equipo_id
-      LEFT JOIN trabajador t_decide ON t_decide.id = sa.decidida_por
-     WHERE sa.estado IN ('aprobada','rechazada','cancelada')
-     ORDER BY sa.decidida_en DESC
-     LIMIT 10
-")->fetchAll();
-
-$mi_id = (int)$_SESSION['trabajador_id'];
-
-$titulo = 'Aprobaciones';
-require_once ROOT . '/includes/header.php';
+vista_interno_abrir(['titulo' => 'Aprobaciones', 'activa' => 'aprobaciones']);
 ?>
 
-<?php $flash = flash(); if ($flash): ?>
-  <div class="alerta alerta-<?= h($flash['tipo']) ?>">
-    <span class="alerta-icono"><?= $flash['tipo'] === 'exito' ? '✓' : '⚠' ?></span>
-    <span><?= h($flash['mensaje']) ?></span>
-  </div>
-<?php endif; ?>
-
-<?php if (!empty($errores)): ?>
-  <div class="alerta alerta-error">
-    <span class="alerta-icono">✕</span>
-    <div><?php foreach ($errores as $e) echo h($e) . '<br>'; ?></div>
-  </div>
-<?php endif; ?>
-
-<div class="page-header">
-  <h1>Aprobaciones</h1>
-  <?php if (count($pendientes) > 0): ?>
-    <span class="badge badge-rojo"><?= count($pendientes) ?> pendiente<?= count($pendientes) > 1 ? 's' : '' ?></span>
-  <?php endif; ?>
+<div class="titulo-pagina">
+  <h1>Aprobaciones pendientes</h1>
+  <p><?= $total === 0 ? 'No hay solicitudes esperando.' : ($total === 1 ? 'Una solicitud.' : $total . ' solicitudes.') ?> Un técnico las pide cuando el ajuste de puntos pasa de ±<?= (int) parametro('ajuste_maximo', '20') ?> %, el precio estimado supera $<?= e(numero_cl((int) parametro('monto_alto_valor', '300000'))) ?> o RenuevaTI quedaría perdiendo con un equipo que se podía reutilizar. No puedes responder solicitudes propias.</p>
 </div>
 
-<?php if (empty($pendientes)): ?>
-  <div class="card texto-centro" style="padding:48px">
-    <p style="font-size:2rem;margin-bottom:12px">✓</p>
-    <p class="texto-suave">No hay solicitudes pendientes.</p>
-  </div>
-<?php else: ?>
-  <div class="col" style="gap:16px">
-    <?php foreach ($pendientes as $sol): ?>
-      <?php $es_propia = (int)$sol['pedido_por_id'] === $mi_id; ?>
-      <div class="card">
-        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+<?= vista_ayuda_interna('sup-aprobaciones') ?>
 
-          <!-- Datos del equipo -->
-          <div style="flex:2;min-width:200px">
-            <div style="font-weight:600;margin-bottom:4px"><?= h($sol['marca_modelo'] ?: $sol['categoria']) ?></div>
-            <div class="texto-sm texto-suave" style="margin-bottom:8px">
-              <code><?= h($sol['sticker']) ?></code> · <?= h($sol['categoria']) ?>
-            </div>
-
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-              <?php if ($sol['motivo'] === 'alto_valor'): ?>
-                <span class="badge badge-naranja">Precio alto valor</span>
-                <span>$<?= h(number_format((int)$sol['precio_estimado'], 0, ',', '.')) ?></span>
-              <?php elseif ($sol['motivo'] === 'ajuste'): ?>
-                <span class="badge badge-naranja">Ajuste de puntos</span>
-                <?php $pct = $sol['puntos_sugeridos'] > 0
-                    ? round(abs($sol['ajuste'] / $sol['puntos_sugeridos'] * 100))
-                    : 0; ?>
-                <span><?= $sol['ajuste'] >= 0 ? '+' : '' ?><?= h((string)$sol['ajuste']) ?> pts (<?= $pct ?>%)</span>
-              <?php endif; ?>
-            </div>
-
-            <div class="texto-sm texto-suave">
-              Pedido por: <strong><?= h($sol['pedido_por_nombre'] ?? '—') ?></strong> ·
-              <?= h(date('d/m/Y H:i', strtotime($sol['pedida_en']))) ?>
-            </div>
-
-            <?php if ($sol['puntos_finales']): ?>
-              <div class="texto-sm" style="margin-top:4px">
-                Puntos finales: <strong><?= number_format((int)$sol['puntos_finales'], 0, ',', '.') ?></strong>
-              </div>
-            <?php endif; ?>
-          </div>
-
-          <!-- Acción -->
-          <div style="flex:3;min-width:260px">
-            <?php if ($es_propia): ?>
-              <div class="alerta alerta-aviso" style="margin:0">
-                <span class="alerta-icono">⚠</span>
-                <span>No puedes aprobar tus propias solicitudes (RF-61).</span>
-              </div>
-            <?php else: ?>
-              <form method="post" action="">
-                <input type="hidden" name="csrf_token" value="<?= h(generar_csrf()) ?>">
-                <input type="hidden" name="solicitud_id" value="<?= $sol['id'] ?>">
-
-                <div class="form-grupo" style="margin-bottom:12px">
-                  <label for="comentario-<?= $sol['id'] ?>">
-                    Comentario <span class="form-ayuda">(opcional)</span>
-                  </label>
-                  <input type="text" id="comentario-<?= $sol['id'] ?>" name="comentario"
-                         class="campo" placeholder="Notas o razón de la decisión">
-                </div>
-
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
-                  <button type="submit" name="decision" value="aprobar" class="btn btn-verde">
-                    Aprobar
-                  </button>
-                  <button type="submit" name="decision" value="rechazar" class="btn btn-borde"
-                          onclick="return confirm('¿Rechazar esta solicitud?')">
-                    Rechazar
-                  </button>
-                  <a href="<?= BASE_URL ?>/tecnico/ficha.php?equipo=<?= $sol['equipo_id'] ?>"
-                     class="btn btn-borde btn-sm" target="_blank">Ver ficha</a>
-                </div>
-              </form>
-            <?php endif; ?>
-          </div>
-
-        </div>
+<section class="tarjeta" aria-label="Solicitudes pendientes">
+  <?php if (!$pendientes): ?>
+  <div class="vacio"><p>Todo al día: no hay solicitudes por responder.</p></div>
+  <?php else: ?>
+  <ul class="solicitudes">
+    <?php foreach ($pendientes as $s): $propia = (int) $s['pedida_por'] === (int) $actor['id']; ?>
+    <li>
+      <div class="solicitudes__datos">
+        <h2><a href="<?= e(url('interno/equipo.php?id=' . (int) $s['equipo_id'])) ?>"><?= e(equipo_nombre($s)) ?></a></h2>
+        <p class="solicitudes__pedido"><?= e(aprobacion_resumen($s)) ?></p>
+        <dl class="ficha">
+          <div><dt>Sticker</dt><dd><span class="codigo"><?= e($s['sticker'] ?? 'Sin sticker') ?></span></dd></div>
+          <div><dt>Destino propuesto</dt><dd><?= e(DESTINOS[$s['tipo']][0]) ?> · <?= e(ESTADOS_EQUIPO[$s['estado_equipo']]) ?></dd></div>
+          <?php if ($s['pedido']): ?><div><dt>Iría a</dt><dd><?= e($s['pedido']) ?><?= $s['motivo_pedido'] ? '<small class="ficha__nota">No era el del reparto: ' . e($s['motivo_pedido']) . '</small>' : '' ?><?= $s['fondo'] ? '<small class="ficha__nota">Los puntos donados pagan $' . e(numero_cl($s['fondo'])) . ' de la reparación</small>' : '' ?></dd></div><?php endif; ?>
+          <div><dt>Puntos</dt><dd><?= $s['modalidad'] === 'ganar_puntos' ? e(numero_cl($s['puntos_sugeridos'])) . ' sugeridos' . ($s['ajuste'] ? ', ajuste ' . ($s['ajuste'] > 0 ? '+' : '') . e(numero_cl($s['ajuste'])) . ' = ' . e(numero_cl($s['puntos_finales'])) : '') : 'No da puntos (donación)' ?></dd></div>
+          <?php $c = $s['modalidad'] === 'ganar_puntos' ? aprobacion_cuenta($s) : null; ?>
+          <?php if ($c): ?>
+          <div><dt>Cuenta de RenuevaTI</dt><dd>Entran $<?= e(numero_cl($c['entra'])) ?>, costos e IVA $<?= e(numero_cl($c['costos'] + $c['iva'])) ?>, puntos $<?= e(numero_cl($c['puntos'])) ?>: <strong><?= $c['queda'] < 0 ? 'pierde $' . e(numero_cl(-$c['queda'])) : 'le quedan $' . e(numero_cl($c['queda'])) ?></strong></dd></div>
+          <?php endif; ?>
+          <div><dt>Motivo</dt><dd><?= $s['motivo'] === 'alto_valor' ? 'Precio estimado alto' : ($s['motivo'] === 'perdida' ? 'El destino no se paga solo' : e((string) $s['motivo_ajuste'])) ?></dd></div>
+          <div><dt>Pedido por</dt><dd><?= e(nombre_corto($s['pedida_por_nombre'])) ?> · <?= e(fecha_hora_cl($s['pedida_en'])) ?></dd></div>
+        </dl>
       </div>
+
+      <?php if ($propia): ?>
+      <p class="solicitudes__propia"><?= icono('slash-circle') ?> La pediste tú: tiene que responderla otro supervisor.</p>
+      <?php else: ?>
+      <form class="solicitudes__decision" method="post" action="<?= e(url('supervisor/aprobaciones.php')) ?>">
+        <?= csrf_campo() ?>
+        <input type="hidden" name="solicitud" value="<?= (int) $s['id'] ?>">
+        <label for="comentario-<?= (int) $s['id'] ?>">Comentario <span class="campo__opcional">(obligatorio si rechazas)</span></label>
+        <input class="campo-chico" type="text" id="comentario-<?= (int) $s['id'] ?>" name="comentario" maxlength="255" autocomplete="off">
+        <div class="fila-botones">
+          <button class="boton boton--chico" type="submit" name="decision" value="aprobar">Aprobar</button>
+          <button class="boton boton--secundario boton--chico" type="submit" name="decision" value="rechazar">Rechazar</button>
+        </div>
+      </form>
+      <?php endif; ?>
+    </li>
     <?php endforeach; ?>
-  </div>
-<?php endif; ?>
+  </ul>
+  <?php endif; ?>
+</section>
 
-<?php if (!empty($resueltas)): ?>
-  <div style="margin-top:32px">
-    <h2 style="margin-bottom:12px">Resueltas recientemente</h2>
-    <div class="tabla-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Equipo</th>
-            <th>Motivo</th>
-            <th>Estado</th>
-            <th>Resuelta por</th>
-            <th>Fecha</th>
-            <th>Comentario</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($resueltas as $rv): ?>
-            <tr>
-              <td><?= h($rv['marca_modelo'] ?: '—') ?></td>
-              <td class="texto-sm"><?= h(str_replace('_', ' ', $rv['motivo'])) ?></td>
-              <td>
-                <span class="badge <?= $rv['estado'] === 'aprobada' ? 'badge-verde' : 'badge-rojo' ?>">
-                  <?= h(ucfirst($rv['estado'])) ?>
-                </span>
-              </td>
-              <td class="texto-sm"><?= h($rv['decidida_por_nombre'] ?? '—') ?></td>
-              <td class="texto-sm texto-suave"><?= h(date('d/m/Y', strtotime($rv['decidida_en']))) ?></td>
-              <td class="texto-sm texto-suave"><?= h($rv['comentario'] ?? '') ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
+<section class="tarjeta" aria-labelledby="resueltas-titulo">
+  <h2 id="resueltas-titulo">Últimas respondidas</h2>
+  <?php if (!$resueltas): ?>
+  <p class="tabla__vacia">Todavía no se responde ninguna solicitud.</p>
+  <?php else: ?>
+  <div class="tabla-caja">
+    <table class="tabla tabla--densa tabla--fichas">
+      <thead><tr><th scope="col">Equipo</th><th scope="col">Solicitud</th><th scope="col">Pedida por</th><th scope="col">Respuesta</th><th scope="col">Comentario</th></tr></thead>
+      <tbody>
+        <?php foreach ($resueltas as $s): ?>
+        <tr>
+          <td class="tabla__principal"><a href="<?= e(url('interno/equipo.php?id=' . (int) $s['equipo_id'])) ?>"><?= e(equipo_nombre($s)) ?></a></td>
+          <td data-etiqueta="Solicitud"><?= ['alto_valor' => 'Precio de alto valor', 'perdida' => 'RenuevaTI perdería'][$s['motivo']] ?? 'Ajuste de puntos' ?></td>
+          <td data-etiqueta="Pedida por"><?= e(nombre_corto($s['pedida_por_nombre'])) ?></td>
+          <td data-etiqueta="Respuesta"><span class="estado estado--<?= $estados[$s['estado']][1] ?>"><?= e($estados[$s['estado']][0]) ?></span>
+            <small><?= $s['decidida_por_nombre'] ? e(nombre_corto($s['decidida_por_nombre'])) . ' · ' : '' ?><?= $s['decidida_en'] ? e(fecha_hora_cl($s['decidida_en'])) : '' ?></small></td>
+          <td data-etiqueta="Comentario"><?= $s['comentario'] ? e($s['comentario']) : '—' ?></td>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
   </div>
-<?php endif; ?>
+  <?php endif; ?>
+</section>
 
-<?php require_once ROOT . '/includes/footer.php'; ?>
+<?php vista_interno_cerrar();
