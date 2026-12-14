@@ -58,7 +58,7 @@ $copia = Join-Path $contenido 'renuevati'
 # Fuera: el historial de git, la configuración de Claude, los registros, correos y respaldos de este computador,
 # y descargas del navegador que hayan caído en la carpeta (comprimidos grandes o a medio bajar).
 $fuera = @((Join-Path $proyecto '.git'), (Join-Path $proyecto '.claude'), (Join-Path $proyecto 'storage\logs'), (Join-Path $proyecto 'storage\correos'), (Join-Path $proyecto 'storage\respaldos'), (Join-Path $proyecto 'storage\voz'))
-$archivos_fuera = @('*.rar', '*.crdownload', '*.part', '*.partial')
+$archivos_fuera = @('*.rar', '*.crdownload', '*.part', '*.partial', 'CORRECCIONES_INFORME.*')   # -- mis apuntes para el informe no van
 if ($Liviano) { $fuera += (Join-Path $proyecto 'app\voz\piper'); $archivos_fuera += '*.onnx' }
 $antes = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
 robocopy $proyecto $copia /E /NFL /NDL /NJH /NJS /NP /XD @fuera /XF @archivos_fuera | Out-Null
